@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Chapter, weddingInfo, themeOptions } from "@/data/photos";
+import { Chapter, weddingInfo } from "@/data/photos";
 import { JustifiedGallery } from "@/components/JustifiedGallery";
+import { ThemeDropdown } from "@/components/ThemeDropdown";
 
 type Props = { chapters: Chapter[] };
 
@@ -35,21 +36,7 @@ export function RomanticTheme({ chapters }: Props) {
           >
             {weddingInfo.coupleNames}
           </span>
-          <div className="flex items-center gap-1 text-xs tracking-wider">
-            {themeOptions.map((t) => (
-              <Link
-                key={t.id}
-                href={`/?theme=${t.id}`}
-                className={
-                  t.id === "romanticke"
-                    ? "px-3 py-1.5 bg-rose-800 text-white rounded-full font-medium"
-                    : "px-3 py-1.5 text-rose-700/60 hover:text-rose-900 transition-colors"
-                }
-              >
-                {t.label}
-              </Link>
-            ))}
-          </div>
+          <ThemeDropdown currentThemeId="romanticke" />
         </div>
       </nav>
 

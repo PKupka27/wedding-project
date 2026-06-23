@@ -28,6 +28,7 @@ export const themeOptions = [
   { id: "klasicky",   label: "Klasický" },
   { id: "moderni",    label: "Moderní" },
   { id: "romanticke", label: "Romantické" },
+  { id: "kniha",      label: "Kniha" },
 ] as const;
 
 export type ThemeId = typeof themeOptions[number]["id"];

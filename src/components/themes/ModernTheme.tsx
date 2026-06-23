@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Chapter, weddingInfo, themeOptions } from "@/data/photos";
+import { Chapter, weddingInfo } from "@/data/photos";
 import { JustifiedGallery } from "@/components/JustifiedGallery";
+import { ThemeDropdown } from "@/components/ThemeDropdown";
 
 type Props = { chapters: Chapter[] };
 
@@ -20,21 +21,7 @@ export function ModernTheme({ chapters }: Props) {
           <span className="text-lg font-light tracking-[0.15em] uppercase">
             {weddingInfo.coupleNames}
           </span>
-          <div className="flex items-center gap-1 text-xs font-medium tracking-widest uppercase">
-            {themeOptions.map((t) => (
-              <Link
-                key={t.id}
-                href={`/?theme=${t.id}`}
-                className={
-                  t.id === "moderni"
-                    ? "px-3 py-1.5 border border-amber-400 text-amber-400"
-                    : "px-3 py-1.5 text-neutral-400 hover:text-amber-400 transition-colors"
-                }
-              >
-                {t.label}
-              </Link>
-            ))}
-          </div>
+          <ThemeDropdown currentThemeId="moderni" variant="dark" />
         </div>
       </nav>
 

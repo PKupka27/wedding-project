@@ -48,3 +48,18 @@ html {
 .animate-bounce-slow {
   animation: bounce-slow 2s ease-in-out infinite;
 }
+
+@keyframes flipFwd {
+  from { transform: rotateY(0deg); }
+  to   { transform: rotateY(-180deg); }
+}
+@keyframes flipBwd {
+  from { transform: rotateY(0deg); }
+  to   { transform: rotateY(180deg); }
+}
+.book-flip-fwd {
+  animation: flipFwd 0.65s cubic-bezier(0.645, 0.045, 0.355, 1) forwards;
+}
+.book-flip-bwd {
+  animation: flipBwd 0.65s cubic-bezier(0.645, 0.045, 0.355, 1) forwards;
+}
