@@ -31,7 +31,10 @@ export interface WeddingApiResponse {
 
 /** Převede API response na WeddingContext pro themes. */
 export function toWeddingContext(api: WeddingApiResponse): WeddingContext {
-  const date = new Date(api.weddingDate);
+  // ISO date-only string "2026-06-13" parsovat jako lokální čas (ne UTC),
+  // jinak new Date("2026-06-13") = UTC půlnoc → timezone shift → špatný den.
+  const [y, m, d] = api.weddingDate.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
   const formatted = date.toLocaleDateString("cs-CZ", {
     day: "numeric",
     month: "long",
