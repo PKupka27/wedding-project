@@ -60,14 +60,5 @@ export default async function SlugPage(
   const wedding = toWeddingContext(data);
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
-  // Přidat photoBaseUrl před název souboru každé fotky (přichází z DB per-wedding)
-  const base = (data.photoBaseUrl ?? "").replace(/\/$/, "");
-  const chaptersWithUrls = base
-    ? chapters.map(ch => ({
-        ...ch,
-        photos: ch.photos.map(p => ({ ...p, src: `${base}/${p.src}` })),
-      }))
-    : chapters;
-
-  return <Component chapters={chaptersWithUrls} wedding={wedding} apiUrl={apiUrl} />;
+  return <Component chapters={chapters} wedding={wedding} apiUrl={apiUrl} />;
 }
