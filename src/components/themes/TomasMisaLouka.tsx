@@ -204,7 +204,8 @@ export function TomasMisaLouka({ chapters, apiUrl, wedding }: Props) {
                 <GiftSection
                   photo={giftPhoto}
                   onOpenLightbox={() => setLightboxIndex(giftGlobalIndex)}
-                  weddingId="tomasmisa"
+                  weddingId={weddingId}
+                  weddingSlug={wedding?.slug}
                   thanksforgifts={info.thanksforgifts}
                   apiUrl={apiUrl}
                   accentColor={C.accent}

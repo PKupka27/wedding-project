@@ -12,6 +12,7 @@ interface Props {
   photo: TmPhoto;
   onOpenLightbox: () => void;
   weddingId: string;
+  weddingSlug?: string;
   thanksforgifts?: string;
   apiUrl?: string;
   accentColor?: string;
@@ -23,6 +24,7 @@ export function GiftSection({
   photo,
   onOpenLightbox,
   weddingId,
+  weddingSlug,
   thanksforgifts = "",
   apiUrl,
   accentColor = "#c9a84c",
@@ -72,6 +74,7 @@ export function GiftSection({
         <div className="md:w-1/2 px-6 py-5 flex flex-col justify-center">
           <GiftThanks
             weddingId={weddingId}
+            weddingSlug={weddingSlug}
             defaultText={thanksforgifts}
             accentColor={accentColor}
             textColor={primaryColor}
