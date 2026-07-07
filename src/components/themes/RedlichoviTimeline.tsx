@@ -11,6 +11,7 @@ import { weddingInfoPB } from "@/data/redlichoviPhotos";
 import { Photo } from "@/data/photos";
 import { Lightbox } from "@/components/Lightbox";
 import { GuestBook } from "@/components/GuestBook";
+import { Podekovani } from "@/components/Podekovani";
 
 type Props = { chapters: AlbumChapter[]; apiUrl?: string };
 
@@ -207,6 +208,9 @@ export function RedlichoviTimeline({ chapters, apiUrl }: Props) {
           {weddingInfoPB.photographer}
         </p>
       </div>
+
+      {/* PODĚKOVÁNÍ */}
+      <Podekovani weddingId="redlichovi-100" variant="navy" apiUrl={apiUrl} />
 
       {/* GUESTBOOK */}
       <GuestBook weddingId="redlichovi-100" apiUrl={apiUrl} variant="light" />

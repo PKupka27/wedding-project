@@ -22,6 +22,8 @@ interface Props {
   apiUrl?: string;
   /** Barevný motiv */
   variant?: "light" | "dark" | "rose";
+  /** Zobrazit zprávy jako karty vedle sebe (min 4 na řádek na desktopu) */
+  cardsPerRow?: number;
 }
 
 const PALETTES = [
@@ -60,7 +62,8 @@ function formatDate(iso: string) {
   }
 }
 
-export function GuestBook({ weddingId, apiUrl, variant = "light" }: Props) {
+export function GuestBook({ weddingId, apiUrl, variant = "light", cardsPerRow }: Props) {
+  const isWide = (cardsPerRow ?? 1) >= 4;
   const [messages, setMessages] = useState<GuestBookMessage[]>([]);
   const [author, setAuthor] = useState("");
   const [text, setText] = useState("");
@@ -73,7 +76,7 @@ export function GuestBook({ weddingId, apiUrl, variant = "light" }: Props) {
   // Load messages on mount
   useEffect(() => {
     if (apiUrl) {
-      fetch(`${apiUrl}?weddingId=${weddingId}`)
+      fetch(`${apiUrl}/messages?weddingId=${weddingId}`)
         .then((r) => r.json())
         .then((data) => setMessages(data.messages ?? []))
         .catch(() => {});
@@ -102,13 +105,13 @@ export function GuestBook({ weddingId, apiUrl, variant = "light" }: Props) {
 
     if (apiUrl) {
       try {
-        const res = await fetch(apiUrl, {
+        const res = await fetch(`${apiUrl}/messages`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ weddingId, ...newMsg }),
         });
         if (!res.ok) throw new Error("Chyba serveru");
-        const updated = await fetch(`${apiUrl}?weddingId=${weddingId}`).then((r) => r.json());
+        const updated = await fetch(`${apiUrl}/messages?weddingId=${weddingId}`).then((r) => r.json());
         setMessages(updated.messages ?? []);
       } catch {
         setError("Nepodařilo se uložit vzkaz. Zkuste to prosím znovu.");
@@ -141,7 +144,7 @@ export function GuestBook({ weddingId, apiUrl, variant = "light" }: Props) {
 
   return (
     <section className={`${sectionBg} py-20 px-5`} id="nastěnka">
-      <div className="max-w-2xl mx-auto">
+      <div className={isWide ? "max-w-7xl mx-auto" : "max-w-2xl mx-auto"}>
 
         {/* Heading */}
         <div className="text-center mb-12">
@@ -159,7 +162,7 @@ export function GuestBook({ weddingId, apiUrl, variant = "light" }: Props) {
 
         {/* Messages list */}
         {messages.length > 0 && (
-          <div className="flex flex-col gap-4 mb-12">
+          <div className={isWide ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-12" : "flex flex-col gap-4 mb-12"}>
             {messages.map((msg) => {
               const p = pal(msg.author);
               return (

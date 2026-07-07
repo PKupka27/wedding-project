@@ -150,8 +150,8 @@ export const chaptersR200: AlbumChapter[] = [
   },
   {
     id: "hostina",
-    title: "Hostina",
-    subtitle: "Oslava a tanec",
+    title: "Hostina & dary",
+    subtitle: "Oslava, první tance a gratulace",
     photos: [
       { id: "hostina-1", src: "/redlichovi/Redlichovi-03792.jpg", portrait: true },
       { id: "hostina-2", src: "/redlichovi/Redlichovi-03806.jpg", portrait: false },
@@ -207,7 +207,7 @@ export const chaptersR200: AlbumChapter[] = [
   },
   {
     id: "zaver",
-    title: "Zakončení",
+    title: "Večer",
     subtitle: "Noční chvíle, nezapomenutelné",
     photos: [
       { id: "zaver-1", src: "/redlichovi/Redlichovi-04519.jpg", portrait: true },
@@ -331,8 +331,8 @@ export const chaptersR100: AlbumChapter[] = [
   },
   {
     id: "hostina",
-    title: "Hostina",
-    subtitle: "Oslava a tanec",
+    title: "Hostina & dary",
+    subtitle: "Oslava, první tance a gratulace",
     photos: [
       { id: "hostina-1", src: "/redlichovi/Redlichovi-03806.jpg", portrait: false },
       { id: "hostina-2", src: "/redlichovi/Redlichovi-03887.jpg", portrait: false },
@@ -363,7 +363,7 @@ export const chaptersR100: AlbumChapter[] = [
   },
   {
     id: "zaver",
-    title: "Zakončení",
+    title: "Večer",
     subtitle: "Noční chvíle, nezapomenutelné",
     photos: [
       { id: "zaver-1", src: "/redlichovi/Redlichovi-04529.jpg", portrait: true },
@@ -440,8 +440,8 @@ export const chaptersR50: AlbumChapter[] = [
   },
   {
     id: "hostina",
-    title: "Hostina",
-    subtitle: "Oslava a tanec",
+    title: "Hostina & dary",
+    subtitle: "Oslava, první tance a gratulace",
     photos: [
       { id: "hostina-1", src: "/redlichovi/Redlichovi-03806.jpg", portrait: false },
       { id: "hostina-2", src: "/redlichovi/Redlichovi-03924.jpg", portrait: false },
@@ -460,7 +460,7 @@ export const chaptersR50: AlbumChapter[] = [
   },
   {
     id: "zaver",
-    title: "Zakončení",
+    title: "Večer",
     subtitle: "Noční chvíle, nezapomenutelné",
     photos: [
       { id: "zaver-1", src: "/redlichovi/Redlichovi-04547.jpg", portrait: true },

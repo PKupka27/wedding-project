@@ -1,10 +1,17 @@
 "use client";
 
 import { useEffect } from "react";
-import { Photo } from "@/data/photos";
+
+interface LightboxPhoto {
+  id: string;
+  src: string;
+  portrait?: boolean;
+  caption?: string;
+  objectPosition?: string;
+}
 
 interface Props {
-  photos: Photo[];
+  photos: LightboxPhoto[];
   currentIndex: number;
   onClose: () => void;
   onNavigate: (index: number) => void;

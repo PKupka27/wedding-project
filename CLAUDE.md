@@ -48,3 +48,26 @@ Photos are organized into 5 chapters (morning → rings → ceremony → golden 
 ### Path alias
 
 `@/*` maps to `./src/*` (configured in tsconfig.json).
+
+## Photo objectPosition rules
+
+When editing photo data in `src/data/tomasMisaPhotos.ts` (or any future wedding data file), apply these rules to avoid cropped heads:
+
+### Default values
+- **Portrait photos** (`portrait: true`): always `objectPosition: "top"` — people's heads are typically in the upper portion; "center" causes head cropping at fixed row heights.
+- **Landscape photos**: default `objectPosition: "center"`; change to `"top"` if the subject/couple is in the upper half of the frame (common for wide ceremony or group shots).
+
+### When "top" still shows cropped heads
+- The row height is too small — increase `ROW_H` for that row, or use the solo-row logic (already implemented in Zlato/Světlo: single-photo rows get 420/460 px instead of 280/320 px).
+- Do NOT keep setting increasingly extreme objectPosition values; increase height instead.
+
+### Mobile layout (Zlato + Světlo themes)
+- Portrait photos: 2 per row at 300–320 px height via `mobileRows()`.
+- Landscape photos: 1 per row (full width) at 200–220 px height.
+- Implemented as a separate `<div className="md:hidden">` block; desktop layout unchanged.
+
+### Workflow when user reports a cut head
+1. Identify the photo ID from its position in the data array (count non-gift photos for hostina sections).
+2. If `objectPosition: "center"` → change to `"top"`.
+3. If already `"top"` and still cut → the row is too short; either the photo ends up in a solo row (auto-handled) or needs the global `ROW_H` bumped.
+4. Use `replace_all: true` in Edit — the same photo ID usually appears in chaptersT176, chaptersT100, and chaptersT50.
