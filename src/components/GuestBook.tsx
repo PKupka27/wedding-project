@@ -108,7 +108,7 @@ export function GuestBook({ weddingId, apiUrl, variant = "light", cardsPerRow }:
         const res = await fetch(`${apiUrl}/messages`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ weddingId, ...newMsg }),
+          body: JSON.stringify({ weddingId, guestName: newMsg.author, messageText: newMsg.text }),
         });
         if (!res.ok) throw new Error("Chyba serveru");
         const updated = await fetch(`${apiUrl}/messages?weddingId=${weddingId}`).then((r) => r.json());
