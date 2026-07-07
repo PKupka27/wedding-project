@@ -29,17 +29,17 @@ export interface WeddingApiResponse {
   giftThanksLocked: boolean;
 }
 
+const MONTHS_CS = [
+  "ledna","února","března","dubna","května","června",
+  "července","srpna","září","října","listopadu","prosince",
+];
+
 /** Převede API response na WeddingContext pro themes. */
 export function toWeddingContext(api: WeddingApiResponse): WeddingContext {
-  // ISO date-only string "2026-06-13" parsovat jako lokální čas (ne UTC),
-  // jinak new Date("2026-06-13") = UTC půlnoc → timezone shift → špatný den.
+  // Ruční formátování — obchází timezone problémy na Lambda (toLocaleDateString
+  // s "cs-CZ" + Date parsing může posunout den při UTC půlnoci).
   const [y, m, d] = api.weddingDate.split("-").map(Number);
-  const date = new Date(y, m - 1, d);
-  const formatted = date.toLocaleDateString("cs-CZ", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  const formatted = `${d}. ${MONTHS_CS[m - 1]} ${y}`;
 
   return {
     id: api.id,
