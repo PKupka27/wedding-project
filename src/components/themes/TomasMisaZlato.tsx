@@ -77,10 +77,11 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
 
   const info = {
     coupleNames:    wedding?.coupleNames     ?? weddingInfoTM.coupleNames,
-    date:           wedding?.date            ?? weddingInfoTM.date,
-    photographer:   wedding?.photographerName ?? weddingInfoTM.photographer,
-    closingQuote:   wedding?.closingQuote    ?? weddingInfoTM.closingQuote,
-    thanksforgifts: wedding?.thanksforgifts  ?? weddingInfoTM.thanksforgifts,
+    date:            wedding?.date             ?? weddingInfoTM.date,
+    photographer:    wedding?.photographerName ?? weddingInfoTM.photographer,
+    photographerUrl: wedding?.photographerUrl,
+    closingQuote:    wedding?.closingQuote     ?? weddingInfoTM.closingQuote,
+    thanksforgifts:  wedding?.thanksforgifts   ?? weddingInfoTM.thanksforgifts,
   };
   const weddingId = wedding?.id ?? "tomasmisa-100";
 
@@ -265,7 +266,11 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
           {info.coupleNames} · {info.date}
         </p>
         <p className="text-[10px] tracking-[0.3em] uppercase mt-1" style={{ color: C.muted, opacity: 0.5 }}>
-          {info.photographer}
+          {info.photographerUrl ? (
+            <a href={`https://${info.photographerUrl.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
+              {info.photographer}
+            </a>
+          ) : info.photographer}
         </p>
       </div>
 

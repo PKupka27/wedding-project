@@ -7,6 +7,7 @@ export interface WeddingContext {
   coupleNames: string;       // "Tomáš & Míša"
   date: string;              // "13. června 2026" (formátované pro zobrazení)
   photographerName?: string;
+  photographerUrl?: string;
   closingQuote?: string;
   thanksforgifts?: string;
   giftThanksLocked?: boolean;
@@ -21,6 +22,7 @@ export interface WeddingApiResponse {
   partner2Name: string;
   weddingDate: string;        // ISO date: "2026-06-13"
   photographerName?: string;
+  photographerUrl?: string;
   closingQuote?: string;
   thanksforgifts?: string;
   templateId: string;
@@ -47,6 +49,7 @@ export function toWeddingContext(api: WeddingApiResponse): WeddingContext {
     coupleNames: `${api.partner1Name} & ${api.partner2Name}`,
     date: formatted,
     photographerName: api.photographerName,
+    photographerUrl: api.photographerUrl,
     closingQuote: api.closingQuote,
     thanksforgifts: api.thanksforgifts,
     giftThanksLocked: api.giftThanksLocked,
