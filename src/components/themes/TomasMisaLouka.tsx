@@ -232,7 +232,7 @@ export function TomasMisaLouka({ chapters, apiUrl, wedding }: Props) {
         </p>
       </div>
 
-      <GuestBook weddingId={weddingId} apiUrl={apiUrl} variant="light" cardsPerRow={4} />
+      {apiUrl && <GuestBook weddingId={weddingId} apiUrl={apiUrl} variant="light" cardsPerRow={4} />}
 
       <footer className="py-8 text-center" style={{ borderTop: `1px solid ${C.primary}12` }}>
         <p className="text-xs tracking-widest uppercase" style={{ color: C.muted, opacity: 0.5 }}>Dnes · Zítra · Navždy</p>
