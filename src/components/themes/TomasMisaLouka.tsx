@@ -2,7 +2,6 @@
 /**
  * Tomáš & Míša — "Louka" theme (50 photos)
  * Forest green + terracotta. Uniform 3-column square grid.
- * Gift photo shown as featured GiftSection. No orphan rows.
  */
 
 import { useState } from "react";
@@ -12,6 +11,9 @@ import type { WeddingContext } from "@/types/wedding";
 import { GiftSection } from "@/components/GiftSection";
 import { GuestBook } from "@/components/GuestBook";
 import { Lightbox } from "@/components/Lightbox";
+import { PhotoSlot } from "@/components/editor/PhotoSlot";
+import { useEditor } from "@/components/editor/EditorContext";
+import type { PhotoCrop } from "@/types/editor";
 
 const C = {
   bg: "#f2f5ee",
@@ -27,13 +29,11 @@ function flatAll(chapters: TmChapter[]): TmPhoto[] {
   return chapters.flatMap((c) => c.photos);
 }
 
-/** Trim photos to a multiple of `cols` so no orphan row appears. */
 function trimToGrid(photos: TmPhoto[], cols: number): TmPhoto[] {
   const rem = photos.length % cols;
   return rem === 0 ? photos : photos.slice(0, photos.length - rem);
 }
 
-/** Mobile: pair consecutive portrait photos, landscape photos go solo. */
 function mobileRows(photos: TmPhoto[]): Array<TmPhoto | [TmPhoto, TmPhoto]> {
   const rows: Array<TmPhoto | [TmPhoto, TmPhoto]> = [];
   let i = 0;
@@ -49,9 +49,42 @@ function mobileRows(photos: TmPhoto[]): Array<TmPhoto | [TmPhoto, TmPhoto]> {
   return rows;
 }
 
+function parseCrop(op?: string): PhotoCrop {
+  if (!op || op === "center") return { x: 50, y: 50, scale: 1.0 };
+  if (op === "top")    return { x: 50, y:   0, scale: 1.0 };
+  if (op === "bottom") return { x: 50, y: 100, scale: 1.0 };
+  const m = op.match(/^(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%$/);
+  if (m) return { x: parseFloat(m[1]), y: parseFloat(m[2]), scale: 1.0 };
+  return { x: 50, y: 50, scale: 1.0 };
+}
+
+function GalleryCell({ photo, height, sizes, onClick, style }: {
+  photo: TmPhoto; height?: number; sizes: string; onClick: () => void; style?: React.CSSProperties;
+}) {
+  const editor = useEditor();
+  const Tag = editor ? "div" : "button";
+  return (
+    <Tag
+      className="relative overflow-hidden rounded-lg group focus:outline-none"
+      style={{ height, ...style }}
+      {...(!editor && { onClick, "aria-label": "Otevřít fotografii" })}
+    >
+      <PhotoSlot
+        slotId={photo.id}
+        defaultSrc={photo.src}
+        defaultCrop={parseCrop(photo.objectPosition)}
+        portrait={photo.portrait}
+        sizes={sizes}
+        className={editor ? "" : "object-cover transition-transform duration-500 group-hover:scale-105"}
+      />
+    </Tag>
+  );
+}
+
 export function TomasMisaLouka({ chapters, apiUrl, wedding }: Props) {
   const all = flatAll(chapters);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const editor = useEditor();
 
   const info = {
     coupleNames:    wedding?.coupleNames     ?? weddingInfoTM.coupleNames,
@@ -71,36 +104,24 @@ export function TomasMisaLouka({ chapters, apiUrl, wedding }: Props) {
       {/* NAV */}
       <nav className="fixed top-0 left-0 right-0 z-50" style={{ backgroundColor: `${C.bg}ee`, backdropFilter: "blur(8px)", borderBottom: `1px solid ${C.primary}18` }}>
         <div className="max-w-6xl mx-auto px-5 py-3 flex items-center justify-between">
-          <span className="text-xs font-bold tracking-[0.35em] uppercase" style={{ color: C.primary }}>
-            {info.coupleNames}
-          </span>
-          <span className="text-[10px] tracking-[0.4em] uppercase" style={{ color: C.accent }}>
-            {info.date}
-          </span>
+          <span className="text-xs font-bold tracking-[0.35em] uppercase" style={{ color: C.primary }}>{info.coupleNames}</span>
+          <span className="text-[10px] tracking-[0.4em] uppercase" style={{ color: C.accent }}>{info.date}</span>
         </div>
       </nav>
 
       {/* HERO */}
       <div className="relative h-screen w-full overflow-hidden">
-        <Image
-          src="/redlichovi-tm/Redlichovi-04907.jpg"
-          alt={`Svatba ${info.coupleNames}`}
+        <Image src="/redlichovi-tm/Redlichovi-04907.jpg" alt={`Svatba ${info.coupleNames}`}
           fill className="object-cover" priority sizes="100vw"
-          style={{ objectPosition: "50% 30%", filter: "brightness(0.55) saturate(0.9)" }}
-        />
+          style={{ objectPosition: "50% 30%", filter: "brightness(0.55) saturate(0.9)" }} />
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white px-6">
           <div className="w-12 h-px mb-8" style={{ backgroundColor: C.accent, opacity: 0.8 }} />
-          <p className="text-[11px] tracking-[0.6em] uppercase mb-5" style={{ color: "#d4f0d4" }}>
-            {info.date}
-          </p>
-          <h1 className="text-5xl md:text-7xl font-light mb-4"
-            style={{ fontFamily: "var(--font-playfair)", fontStyle: "italic" }}>
+          <p className="text-[11px] tracking-[0.6em] uppercase mb-5" style={{ color: "#d4f0d4" }}>{info.date}</p>
+          <h1 className="text-5xl md:text-7xl font-light mb-4" style={{ fontFamily: "var(--font-playfair)", fontStyle: "italic" }}>
             {info.coupleNames}
           </h1>
           <div className="w-12 h-px my-5" style={{ backgroundColor: C.accent }} />
-          <p className="text-[10px] tracking-[0.4em] uppercase text-white/50">
-            Album · {all.length} fotografií
-          </p>
+          <p className="text-[10px] tracking-[0.4em] uppercase text-white/50">Album · {all.length} fotografií</p>
         </div>
         <div className="absolute bottom-8 left-1/2 -translate-x-1/2 opacity-50 animate-bounce-slow">
           <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -112,17 +133,13 @@ export function TomasMisaLouka({ chapters, apiUrl, wedding }: Props) {
       {/* CHAPTERS */}
       <div className="py-16 px-4 md:px-8 max-w-7xl mx-auto">
         {chapters.map((chapter) => {
-          // Separate gift photo from the rest
           const giftPhoto = chapter.photos.find((p) => p.isGift);
           const normalPhotos = chapter.photos.filter((p) => !p.isGift);
 
-          // Build global index map BEFORE trimming (lightbox uses all[])
           const photoIndexMap = new Map<string, number>();
           chapter.photos.forEach((p) => { photoIndexMap.set(p.id, globalCounter++); });
-          // Rewind for gift photo lookup (already incremented above)
           const giftGlobalIndex = giftPhoto ? (photoIndexMap.get(giftPhoto.id) ?? 0) : 0;
 
-          // Trim normal photos to multiple of 3 — no orphan rows
           const COLS = 3;
           const gridPhotos = trimToGrid(normalPhotos, COLS);
 
@@ -132,12 +149,8 @@ export function TomasMisaLouka({ chapters, apiUrl, wedding }: Props) {
               <div className="flex items-center gap-4 mb-10">
                 <div className="w-2 h-8 rounded-full" style={{ backgroundColor: C.accent }} />
                 <div>
-                  <p className="text-[10px] font-semibold tracking-[0.4em] uppercase mb-0.5" style={{ color: C.muted }}>
-                    {chapter.subtitle}
-                  </p>
-                  <h2 className="text-xl font-bold tracking-wide" style={{ color: C.primary }}>
-                    {chapter.title}
-                  </h2>
+                  <p className="text-[10px] font-semibold tracking-[0.4em] uppercase mb-0.5" style={{ color: C.muted }}>{chapter.subtitle}</p>
+                  <h2 className="text-xl font-bold tracking-wide" style={{ color: C.primary }}>{chapter.title}</h2>
                 </div>
                 <div className="flex-1 h-px ml-2" style={{ backgroundColor: `${C.primary}18` }} />
               </div>
@@ -150,30 +163,13 @@ export function TomasMisaLouka({ chapters, apiUrl, wedding }: Props) {
                       <div key={rowIdx} className="flex gap-2" style={{ height: 280 }}>
                         {row.map((photo) => {
                           const gi = photoIndexMap.get(photo.id) ?? 0;
-                          return (
-                            <button key={photo.id} className="relative flex-1 overflow-hidden rounded-lg group focus:outline-none"
-                              onClick={() => setLightboxIndex(gi)} aria-label="Otevřít fotografii">
-                              <Image src={photo.src} alt="" fill
-                                className="object-cover transition-transform duration-500 group-hover:scale-105"
-                                style={{ objectPosition: photo.objectPosition ?? "center" }}
-                                sizes="50vw" />
-                            </button>
-                          );
+                          return <GalleryCell key={photo.id} photo={photo} height={280} sizes="50vw" onClick={() => !editor && setLightboxIndex(gi)} />;
                         })}
                       </div>
                     );
                   }
                   const gi = photoIndexMap.get(row.id) ?? 0;
-                  return (
-                    <button key={rowIdx} className="relative w-full overflow-hidden rounded-lg group focus:outline-none"
-                      style={{ height: row.portrait ? 280 : 200 }}
-                      onClick={() => setLightboxIndex(gi)} aria-label="Otevřít fotografii">
-                      <Image src={row.src} alt="" fill
-                        className="object-cover transition-transform duration-500 group-hover:scale-105"
-                        style={{ objectPosition: row.objectPosition ?? "center" }}
-                        sizes="100vw" />
-                    </button>
-                  );
+                  return <GalleryCell key={rowIdx} photo={row} height={row.portrait ? 280 : 200} sizes="100vw" onClick={() => !editor && setLightboxIndex(gi)} />;
                 })}
               </div>
 
@@ -181,26 +177,27 @@ export function TomasMisaLouka({ chapters, apiUrl, wedding }: Props) {
               <div className="hidden md:grid md:grid-cols-3 gap-4">
                 {gridPhotos.map((photo) => {
                   const gi = photoIndexMap.get(photo.id) ?? 0;
+                  const Tag = editor ? "div" : "button";
                   return (
-                    <button
+                    <Tag
                       key={photo.id}
                       className="relative w-full overflow-hidden rounded-lg focus:outline-none group"
                       style={{ aspectRatio: "1 / 1" }}
-                      onClick={() => setLightboxIndex(gi)}
-                      aria-label="Otevřít fotografii"
+                      {...(!editor && { onClick: () => setLightboxIndex(gi), "aria-label": "Otevřít fotografii" })}
                     >
-                      <Image
-                        src={photo.src} alt="Svatební fotografie" fill
-                        className="object-cover transition-transform duration-500 group-hover:scale-105"
-                        style={{ objectPosition: photo.objectPosition ?? "center" }}
+                      <PhotoSlot
+                        slotId={photo.id}
+                        defaultSrc={photo.src}
+                        defaultCrop={parseCrop(photo.objectPosition)}
+                        portrait={photo.portrait}
                         sizes="(max-width:768px) 50vw, 33vw"
+                        className={editor ? "" : "object-cover transition-transform duration-500 group-hover:scale-105"}
                       />
-                    </button>
+                    </Tag>
                   );
                 })}
               </div>
 
-              {/* Gift section — full width, below grid */}
               {giftPhoto && (
                 <GiftSection
                   photo={giftPhoto}
@@ -228,31 +225,20 @@ export function TomasMisaLouka({ chapters, apiUrl, wedding }: Props) {
           &ldquo;{info.closingQuote}&rdquo;
         </p>
         <p className="text-[10px] tracking-[0.3em] uppercase mt-4" style={{ color: C.muted, opacity: 0.5 }}>
-          {info.photographerUrl ? (
-            <a href={`https://${info.photographerUrl.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
-              {info.photographer}
-            </a>
-          ) : info.photographer}
+          {info.photographerUrl
+            ? <a href={`https://${info.photographerUrl.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "none" }}>{info.photographer}</a>
+            : info.photographer}
         </p>
       </div>
 
-      {/* GUESTBOOK — 4 cards wide */}
       <GuestBook weddingId={weddingId} apiUrl={apiUrl} variant="light" cardsPerRow={4} />
 
-      {/* FOOTER */}
       <footer className="py-8 text-center" style={{ borderTop: `1px solid ${C.primary}12` }}>
-        <p className="text-xs tracking-widest uppercase" style={{ color: C.muted, opacity: 0.5 }}>
-          Dnes · Zítra · Navždy
-        </p>
+        <p className="text-xs tracking-widest uppercase" style={{ color: C.muted, opacity: 0.5 }}>Dnes · Zítra · Navždy</p>
       </footer>
 
-      {lightboxIndex !== null && (
-        <Lightbox
-          photos={all}
-          currentIndex={lightboxIndex}
-          onClose={() => setLightboxIndex(null)}
-          onNavigate={setLightboxIndex}
-        />
+      {!editor && lightboxIndex !== null && (
+        <Lightbox photos={all} currentIndex={lightboxIndex} onClose={() => setLightboxIndex(null)} onNavigate={setLightboxIndex} />
       )}
     </div>
   );

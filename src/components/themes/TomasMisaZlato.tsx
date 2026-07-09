@@ -1,7 +1,7 @@
 "use client";
 /**
  * Tomáš & Míša — "Zlato" theme (100 photos)
- * Espresso + golden amber. CSS-columns masonry, gift as featured section.
+ * Espresso + golden amber. Justified rows, gift as featured section.
  */
 
 import { useState } from "react";
@@ -11,6 +11,9 @@ import type { WeddingContext } from "@/types/wedding";
 import { GiftSection } from "@/components/GiftSection";
 import { GuestBook } from "@/components/GuestBook";
 import { Lightbox } from "@/components/Lightbox";
+import { PhotoSlot } from "@/components/editor/PhotoSlot";
+import { useEditor } from "@/components/editor/EditorContext";
+import type { PhotoCrop } from "@/types/editor";
 
 const C = {
   bg: "#faf6ef",
@@ -27,19 +30,12 @@ function flatAll(chapters: TmChapter[]): TmPhoto[] {
   return chapters.flatMap((c) => c.photos);
 }
 
-/**
- * Pack photos into justified rows.
- * Portrait = 0.667 units wide, Landscape = 1.5 units wide.
- * Each row targets ~3 units total width.
- * The last partial row is padded so it always fills the full width.
- */
 function packRows(photos: TmPhoto[], target = 3.0): TmPhoto[][] {
   if (!photos.length) return [];
   const ratio = (p: TmPhoto) => p.portrait ? (2 / 3) : (3 / 2);
   const rows: TmPhoto[][] = [];
   let row: TmPhoto[] = [];
   let sum = 0;
-
   for (const photo of photos) {
     const r = ratio(photo);
     if (row.length > 0 && sum + r > target + 0.1) {
@@ -55,7 +51,6 @@ function packRows(photos: TmPhoto[], target = 3.0): TmPhoto[][] {
   return rows;
 }
 
-/** Mobile: pair consecutive portrait photos, landscape photos go solo. */
 function mobileRows(photos: TmPhoto[]): Array<TmPhoto | [TmPhoto, TmPhoto]> {
   const rows: Array<TmPhoto | [TmPhoto, TmPhoto]> = [];
   let i = 0;
@@ -71,9 +66,42 @@ function mobileRows(photos: TmPhoto[]): Array<TmPhoto | [TmPhoto, TmPhoto]> {
   return rows;
 }
 
+function parseCrop(op?: string): PhotoCrop {
+  if (!op || op === "center") return { x: 50, y: 50, scale: 1.0 };
+  if (op === "top")    return { x: 50, y:   0, scale: 1.0 };
+  if (op === "bottom") return { x: 50, y: 100, scale: 1.0 };
+  const m = op.match(/^(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%$/);
+  if (m) return { x: parseFloat(m[1]), y: parseFloat(m[2]), scale: 1.0 };
+  return { x: 50, y: 50, scale: 1.0 };
+}
+
+function GalleryCell({ photo, flex, height, sizes, onClick }: {
+  photo: TmPhoto; flex?: number; height: number; sizes: string; onClick: () => void;
+}) {
+  const editor = useEditor();
+  const Tag = editor ? "div" : "button";
+  return (
+    <Tag
+      className="relative overflow-hidden rounded-sm group focus:outline-none"
+      style={{ flex, minWidth: 0, height }}
+      {...(!editor && { onClick, "aria-label": "Otevřít fotografii" })}
+    >
+      <PhotoSlot
+        slotId={photo.id}
+        defaultSrc={photo.src}
+        defaultCrop={parseCrop(photo.objectPosition)}
+        portrait={photo.portrait}
+        sizes={sizes}
+        className={editor ? "" : "object-cover transition-all duration-500 group-hover:scale-[1.04]"}
+      />
+    </Tag>
+  );
+}
+
 export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
   const all = flatAll(chapters);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const editor = useEditor();
 
   const info = {
     coupleNames:    wedding?.coupleNames     ?? weddingInfoTM.coupleNames,
@@ -98,9 +126,7 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
           </span>
           <div className="flex items-center gap-3">
             <div className="w-6 h-px" style={{ backgroundColor: C.accent }} />
-            <span className="text-[10px] tracking-[0.35em] uppercase" style={{ color: C.accent }}>
-              {info.date}
-            </span>
+            <span className="text-[10px] tracking-[0.35em] uppercase" style={{ color: C.accent }}>{info.date}</span>
             <div className="w-6 h-px" style={{ backgroundColor: C.accent }} />
           </div>
         </div>
@@ -108,16 +134,11 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
 
       {/* HERO */}
       <div className="relative h-screen w-full overflow-hidden">
-        <Image
-          src="/redlichovi-tm/Redlichovi-02711.jpg"
-          alt={`Svatba ${info.coupleNames}`}
+        <Image src="/redlichovi-tm/Redlichovi-02711.jpg" alt={`Svatba ${info.coupleNames}`}
           fill className="object-cover" priority sizes="100vw"
-          style={{ objectPosition: "50% 20%", filter: "brightness(0.4) sepia(0.2)" }}
-        />
+          style={{ objectPosition: "50% 20%", filter: "brightness(0.4) sepia(0.2)" }} />
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
-          <p className="text-[10px] tracking-[0.7em] uppercase mb-8" style={{ color: C.accent }}>
-            {info.date}
-          </p>
+          <p className="text-[10px] tracking-[0.7em] uppercase mb-8" style={{ color: C.accent }}>{info.date}</p>
           <h1 className="text-6xl md:text-8xl font-light text-white mb-6"
             style={{ fontFamily: "var(--font-playfair)", fontStyle: "italic", textShadow: "0 2px 20px rgba(0,0,0,0.3)" }}>
             {info.coupleNames}
@@ -150,13 +171,11 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
 
           return (
             <section key={chapter.id} className="mb-24">
-              {/* Chapter header — centered with ornamental lines */}
+              {/* Chapter header */}
               <div className="flex items-center justify-center gap-6 mb-12">
                 <div className="flex-1 h-px" style={{ background: `linear-gradient(to right, transparent, ${C.accent}50)` }} />
                 <div className="text-center px-2">
-                  <p className="text-[9px] tracking-[0.5em] uppercase mb-1.5" style={{ color: C.accent }}>
-                    {chapter.subtitle}
-                  </p>
+                  <p className="text-[9px] tracking-[0.5em] uppercase mb-1.5" style={{ color: C.accent }}>{chapter.subtitle}</p>
                   <h2 className="text-2xl font-light" style={{ fontFamily: "var(--font-playfair)", color: C.primary, fontStyle: "italic" }}>
                     {chapter.title}
                   </h2>
@@ -164,7 +183,6 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
                 <div className="flex-1 h-px" style={{ background: `linear-gradient(to left, transparent, ${C.accent}50)` }} />
               </div>
 
-              {/* Gallery — mobile: landscape 1/row, portrait 2/row; desktop: justified rows */}
               {normalPhotos.length > 0 && (
                 <>
                   {/* Mobile */}
@@ -175,30 +193,13 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
                           <div key={rowIdx} className="flex gap-1.5" style={{ height: 300 }}>
                             {row.map((photo) => {
                               const gi = photoIndexMap.get(photo.id) ?? 0;
-                              return (
-                                <button key={photo.id} className="relative flex-1 overflow-hidden rounded-sm group focus:outline-none"
-                                  onClick={() => setLightboxIndex(gi)} aria-label="Otevřít fotografii">
-                                  <Image src={photo.src} alt="" fill
-                                    className="object-cover transition-all duration-500 group-hover:scale-[1.04]"
-                                    style={{ objectPosition: photo.objectPosition ?? "center" }}
-                                    sizes="50vw" />
-                                </button>
-                              );
+                              return <GalleryCell key={photo.id} photo={photo} height={300} sizes="50vw" onClick={() => !editor && setLightboxIndex(gi)} />;
                             })}
                           </div>
                         );
                       }
                       const gi = photoIndexMap.get(row.id) ?? 0;
-                      return (
-                        <button key={rowIdx} className="relative w-full overflow-hidden rounded-sm group focus:outline-none"
-                          style={{ height: row.portrait ? 300 : 210 }}
-                          onClick={() => setLightboxIndex(gi)} aria-label="Otevřít fotografii">
-                          <Image src={row.src} alt="" fill
-                            className="object-cover transition-all duration-500 group-hover:scale-[1.04]"
-                            style={{ objectPosition: row.objectPosition ?? "center" }}
-                            sizes="100vw" />
-                        </button>
-                      );
+                      return <GalleryCell key={rowIdx} photo={row} height={row.portrait ? 300 : 210} sizes="100vw" onClick={() => !editor && setLightboxIndex(gi)} />;
                     })}
                   </div>
                   {/* Desktop */}
@@ -211,22 +212,7 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
                           {rowPhotos.map((photo) => {
                             const gi = photoIndexMap.get(photo.id) ?? 0;
                             const flex = photo.portrait ? (2 / 3) : (3 / 2);
-                            return (
-                              <button
-                                key={photo.id}
-                                className="relative overflow-hidden rounded-sm group focus:outline-none"
-                                style={{ flex, minWidth: 0 }}
-                                onClick={() => setLightboxIndex(gi)}
-                                aria-label="Otevřít fotografii"
-                              >
-                                <Image
-                                  src={photo.src} alt="Svatební fotografie" fill
-                                  className="object-cover transition-all duration-500 group-hover:scale-[1.04]"
-                                  style={{ objectPosition: photo.objectPosition ?? "center" }}
-                                  sizes="30vw"
-                                />
-                              </button>
-                            );
+                            return <GalleryCell key={photo.id} photo={photo} flex={flex} height={ROW_H} sizes="30vw" onClick={() => !editor && setLightboxIndex(gi)} />;
                           })}
                         </div>
                       );
@@ -235,7 +221,6 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
                 </>
               )}
 
-              {/* Gift section */}
               {giftPhoto && (
                 <GiftSection
                   photo={giftPhoto}
@@ -266,25 +251,21 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
           {info.coupleNames} · {info.date}
         </p>
         <p className="text-[10px] tracking-[0.3em] uppercase mt-1" style={{ color: C.muted, opacity: 0.5 }}>
-          {info.photographerUrl ? (
-            <a href={`https://${info.photographerUrl.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
-              {info.photographer}
-            </a>
-          ) : info.photographer}
+          {info.photographerUrl
+            ? <a href={`https://${info.photographerUrl.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "none" }}>{info.photographer}</a>
+            : info.photographer}
         </p>
       </div>
 
-      {/* GUESTBOOK — 4 cards wide */}
       <GuestBook weddingId={weddingId} apiUrl={apiUrl} variant="light" cardsPerRow={4} />
 
-      {/* FOOTER */}
       <footer className="py-8 text-center border-t" style={{ borderColor: `${C.primary}10` }}>
         <p className="text-xs tracking-widest uppercase" style={{ color: C.muted, opacity: 0.4 }}>
           Dnes · Zítra · Navždy
         </p>
       </footer>
 
-      {lightboxIndex !== null && (
+      {!editor && lightboxIndex !== null && (
         <Lightbox photos={all} currentIndex={lightboxIndex} onClose={() => setLightboxIndex(null)} onNavigate={setLightboxIndex} />
       )}
     </div>
