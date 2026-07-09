@@ -13,6 +13,7 @@ import { GuestBook } from "@/components/GuestBook";
 import { Lightbox } from "@/components/Lightbox";
 import { PhotoSlot } from "@/components/editor/PhotoSlot";
 import { useEditor } from "@/components/editor/EditorContext";
+import { ThemeDropdown } from "@/components/ThemeDropdown";
 import type { PhotoCrop } from "@/types/editor";
 
 const C = {
@@ -105,7 +106,7 @@ export function TomasMisaLouka({ chapters, apiUrl, wedding }: Props) {
       <nav className="fixed top-0 left-0 right-0 z-50" style={{ backgroundColor: `${C.bg}ee`, backdropFilter: "blur(8px)", borderBottom: `1px solid ${C.primary}18` }}>
         <div className="max-w-6xl mx-auto px-5 py-3 flex items-center justify-between">
           <span className="text-xs font-bold tracking-[0.35em] uppercase" style={{ color: C.primary }}>{info.coupleNames}</span>
-          <span className="text-[10px] tracking-[0.4em] uppercase" style={{ color: C.accent }}>{info.date}</span>
+          <ThemeDropdown currentThemeId="tm-louka" />
         </div>
       </nav>
 

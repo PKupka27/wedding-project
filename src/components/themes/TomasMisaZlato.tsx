@@ -13,6 +13,7 @@ import { GuestBook } from "@/components/GuestBook";
 import { Lightbox } from "@/components/Lightbox";
 import { PhotoSlot } from "@/components/editor/PhotoSlot";
 import { useEditor } from "@/components/editor/EditorContext";
+import { ThemeDropdown } from "@/components/ThemeDropdown";
 import type { PhotoCrop } from "@/types/editor";
 
 const C = {
@@ -124,11 +125,7 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
           <span className="text-xs font-semibold tracking-[0.5em] uppercase" style={{ color: C.primary }}>
             {info.coupleNames}
           </span>
-          <div className="flex items-center gap-3">
-            <div className="w-6 h-px" style={{ backgroundColor: C.accent }} />
-            <span className="text-[10px] tracking-[0.35em] uppercase" style={{ color: C.accent }}>{info.date}</span>
-            <div className="w-6 h-px" style={{ backgroundColor: C.accent }} />
-          </div>
+          <ThemeDropdown currentThemeId="tm-zlato" />
         </div>
       </nav>
 

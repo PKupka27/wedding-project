@@ -14,6 +14,7 @@ import { GuestBook } from "@/components/GuestBook";
 import { Lightbox } from "@/components/Lightbox";
 import { PhotoSlot } from "@/components/editor/PhotoSlot";
 import { useEditor } from "@/components/editor/EditorContext";
+import { ThemeDropdown } from "@/components/ThemeDropdown";
 
 const C = {
   bg: "#fefcf9",
@@ -144,9 +145,7 @@ export function TomasMisaSvetlo({ chapters, apiUrl, wedding }: Props) {
           <span className="text-[11px] font-semibold tracking-[0.45em] uppercase" style={{ color: C.primary }}>
             {info.coupleNames}
           </span>
-          <span className="text-[10px] tracking-[0.35em] uppercase" style={{ color: C.accent }}>
-            {info.date}
-          </span>
+          <ThemeDropdown currentThemeId="tm-svetlo" />
         </div>
       </nav>
 
