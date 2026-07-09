@@ -21,8 +21,8 @@ export interface TmChapter {
 }
 
 export const weddingInfoTM = {
-  coupleNames: "Tomáš & Míša",
-  date: "13. června 2026",
+  coupleNames: "Adam & Eva",
+  date: "18. října 2025",
   venue: "Příroda bez hranic",
   photographer: "Dnes · Zítra · Navždy",
   closingQuote: "Každý okamžik s tebou je dar.",
