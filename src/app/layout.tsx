@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Dnes · Zítra · Navždy — svatební fotoalbum online",
-  description: "Proměňte fotky ze svého nejkrásnějšího dne v krásné online fotoalbum. Vzkazy hostů, poděkování za dary, skrytý vzkaz k výročí.",
+  title: "Adam & Eva | Naše svatba · 18. října 2025",
+  description: "Vzpomínky na náš nejkrásnější den — 18. října 2025.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
