@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Chapter, weddingInfo } from "@/data/photos";
 import { JustifiedGallery } from "@/components/JustifiedGallery";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
+import { GuestBook } from "@/components/GuestBook";
 
 type Props = { chapters: Chapter[] };
 
@@ -108,6 +109,8 @@ export function ClassicTheme({ chapters }: Props) {
           </section>
         ))}
       </div>
+
+      <GuestBook weddingId="demo-klasicky" variant="light" accentColor="#d97706" cardsPerRow={4} />
 
       {/* ── FOOTER ───────────────────────────────────────────────────────── */}
       <footer className="border-t border-amber-300/40 py-14 text-center bg-[#faf8f3]">

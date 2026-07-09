@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Chapter, weddingInfo } from "@/data/photos";
 import { JustifiedGallery } from "@/components/JustifiedGallery";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
+import { GuestBook } from "@/components/GuestBook";
 
 type Props = { chapters: Chapter[] };
 
@@ -94,6 +95,8 @@ export function ModernTheme({ chapters }: Props) {
           </section>
         ))}
       </div>
+
+      <GuestBook weddingId="demo-moderni" variant="dark" accentColor="#fbbf24" cardsPerRow={4} />
 
       <div className="border-t border-neutral-800 mx-8" />
 

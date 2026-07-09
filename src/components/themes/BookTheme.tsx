@@ -4,6 +4,7 @@ import { useState, useMemo, useCallback, useRef } from "react";
 import Image from "next/image";
 import { Chapter, Photo, weddingInfo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
+import { GuestBook } from "@/components/GuestBook";
 import { Lightbox } from "@/components/Lightbox";
 import { PhotoSlot } from "@/components/editor/PhotoSlot";
 import { useEditor } from "@/components/editor/EditorContext";
@@ -481,6 +482,8 @@ export function BookTheme({ chapters }: Props) {
           </p>
         </div>
       </div>
+
+      <GuestBook weddingId="demo-kniha" variant="light" accentColor="#92400e" sectionBg="#f5efe6" cardsPerRow={4} />
 
       {lightboxIdx !== null && (
         <Lightbox photos={allPhotos} currentIndex={lightboxIdx}

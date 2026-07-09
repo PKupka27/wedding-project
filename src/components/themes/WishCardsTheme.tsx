@@ -14,6 +14,7 @@ import { weddingInfo, AlbumChapter, WishPhoto, Comment } from "@/data/albumPhoto
 import { Lightbox } from "@/components/Lightbox";
 import { Photo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
+import { GuestBook } from "@/components/GuestBook";
 
 type Props = { chapters: AlbumChapter<WishPhoto>[] };
 
@@ -65,7 +66,7 @@ function CommentRow({ comment, isNew }: { comment: Comment & { isNew?: boolean }
 }
 
 // ── Split photo card ──────────────────────────────────────────────────────────
-function PhotoCard({ photo, index, onOpen }: { photo: WishPhoto; index: number; onOpen: (i: number) => void }) {
+function PhotoCard({ photo, index, onOpen, commentEnabled }: { photo: WishPhoto; index: number; onOpen: (i: number) => void; commentEnabled: boolean }) {
   const [comments, setComments] = useState<(Comment & { isNew?: boolean })[]>(
     (photo.comments ?? []).map((c) => ({ ...c, isNew: false }))
   );
@@ -88,9 +89,7 @@ function PhotoCard({ photo, index, onOpen }: { photo: WishPhoto; index: number; 
 
       {/* ── LEFT: Photo ─────────────────────────────────────────────────── */}
       <button
-        className="relative flex-shrink-0 overflow-hidden group cursor-pointer block
-                   w-full aspect-[3/2]
-                   md:w-[52%] md:aspect-auto md:self-stretch"
+        className={`relative flex-shrink-0 overflow-hidden group cursor-pointer block w-full aspect-[3/2] ${commentEnabled ? "md:w-[52%] md:aspect-auto md:self-stretch" : "md:aspect-[16/9]"}`}
         onClick={() => onOpen(index)}
         aria-label={photo.caption ?? "Open photo"}
       >
@@ -121,11 +120,10 @@ function PhotoCard({ photo, index, onOpen }: { photo: WishPhoto; index: number; 
         </div>
       </button>
 
-      {/* ── Vertical divider (desktop only) ─────────────────────────────── */}
-      <div className="hidden md:block w-px bg-stone-100 flex-shrink-0" />
+      {/* ── Vertical divider + Comments (only when enabled) ──────────────── */}
+      {commentEnabled && <div className="hidden md:block w-px bg-stone-100 flex-shrink-0" />}
 
-      {/* ── RIGHT: Comments section ──────────────────────────────────────── */}
-      <div className="flex-1 flex flex-col min-h-0 p-5">
+      {commentEnabled && <div className="flex-1 flex flex-col min-h-0 p-5">
 
         {/* Header */}
         <div className="flex items-center justify-between mb-3 pb-3 border-b border-stone-100">
@@ -232,7 +230,7 @@ function PhotoCard({ photo, index, onOpen }: { photo: WishPhoto; index: number; 
           )}
         </div>
 
-      </div>
+      </div>}
     </div>
   );
 }
@@ -253,7 +251,7 @@ export function WishCardsTheme({ chapters }: Props) {
             style={{ color: ACCENT, fontFamily: "var(--font-playfair)", fontStyle: "italic", fontSize: "1.1rem" }}>
             ← {weddingInfo.coupleNames}
           </Link>
-          <ThemeDropdown currentThemeId="prani-karty" />
+          <ThemeDropdown currentThemeId="hostovnicek" />
         </div>
       </nav>
 
@@ -316,7 +314,7 @@ export function WishCardsTheme({ chapters }: Props) {
               {/* Single column — split cards are wide, 1 per row works well */}
               <div className="max-w-4xl mx-auto px-4 md:px-8 flex flex-col gap-6">
                 {chapterPhotos.map(({ photo, index }) => (
-                  <PhotoCard key={photo.id} photo={photo} index={index} onOpen={setLightboxIndex} />
+                  <PhotoCard key={photo.id} photo={photo} index={index} onOpen={setLightboxIndex} commentEnabled={index < 5} />
                 ))}
               </div>
 
@@ -353,6 +351,8 @@ export function WishCardsTheme({ chapters }: Props) {
           {weddingInfo.photographer}
         </p>
       </div>
+
+      <GuestBook weddingId="demo-hostovnicek" variant="light" sectionBg="#fdf8f2" accentColor="#7c5c3e" cardsPerRow={4} />
 
       {lightboxIndex !== null && (
         <Lightbox photos={all} currentIndex={lightboxIndex} onClose={() => setLightboxIndex(null)} onNavigate={setLightboxIndex} />

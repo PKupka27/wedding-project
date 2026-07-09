@@ -13,6 +13,7 @@ import { weddingInfo, AlbumChapter } from "@/data/albumPhotos";
 import { Lightbox } from "@/components/Lightbox";
 import { Photo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
+import { GuestBook } from "@/components/GuestBook";
 
 type Props = { chapters: AlbumChapter[] };
 
@@ -204,6 +205,8 @@ export function EditorialTheme({ chapters }: Props) {
           );
         })}
       </div>
+
+      <GuestBook weddingId="demo-editorial" variant="light" accentColor="#E0522A" cardsPerRow={4} />
 
       {/* ── CLOSING STRIP ────────────────────────────────────────────────── */}
       <div className="mt-20 py-20 text-center" style={{ backgroundColor: "#111111" }}>

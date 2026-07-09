@@ -12,7 +12,6 @@ import { WishCardsTheme }    from "@/components/themes/WishCardsTheme";
 import { TomasMisaSvetlo }   from "@/components/themes/TomasMisaSvetlo";
 import { TomasMisaZlato }    from "@/components/themes/TomasMisaZlato";
 import { TomasMisaLouka }    from "@/components/themes/TomasMisaLouka";
-import { GuestBookDemo }     from "@/components/GuestBookDemo";
 
 type Props = {
   searchParams: Promise<{ t?: string }>;
@@ -37,10 +36,5 @@ export default async function AlbumPage({ searchParams }: Props) {
     default:            theme = <TomasMisaSvetlo chapters={chaptersT176} />;
   }
 
-  return (
-    <>
-      {theme}
-      <GuestBookDemo />
-    </>
-  );
+  return <>{theme}</>;
 }

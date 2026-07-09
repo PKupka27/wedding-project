@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Chapter, weddingInfo } from "@/data/photos";
 import { JustifiedGallery } from "@/components/JustifiedGallery";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
+import { GuestBook } from "@/components/GuestBook";
 
 type Props = { chapters: Chapter[] };
 
@@ -136,6 +137,8 @@ export function RomanticTheme({ chapters }: Props) {
           {weddingInfo.coupleNames} · {weddingInfo.date}
         </p>
       </div>
+
+      <GuestBook weddingId="demo-romanticke" variant="rose" accentColor="#be185d" cardsPerRow={4} />
 
       {/* ── FOOTER ───────────────────────────────────────────────────────── */}
       <footer className="py-10 text-center bg-[#fdf4f5]">

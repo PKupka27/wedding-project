@@ -13,6 +13,7 @@ import { weddingInfo, AlbumChapter, WishPhoto, Comment } from "@/data/albumPhoto
 import { Lightbox } from "@/components/Lightbox";
 import { Photo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
+import { GuestBook } from "@/components/GuestBook";
 
 type Props = { chapters: AlbumChapter<WishPhoto>[] };
 
@@ -417,6 +418,8 @@ export function WishesTheme({ chapters }: Props) {
         <p className="text-sm tracking-[0.35em] uppercase text-rose-300 mt-5">{weddingInfo.coupleNames} · {weddingInfo.date}</p>
         <p className="text-xs tracking-[0.25em] uppercase text-rose-500 mt-2">{weddingInfo.photographer}</p>
       </div>
+
+      <GuestBook weddingId="demo-prani" variant="rose" accentColor="#be185d" cardsPerRow={4} />
 
       {lightboxIndex !== null && (
         <Lightbox photos={all} currentIndex={lightboxIndex} onClose={() => setLightboxIndex(null)} onNavigate={setLightboxIndex} />

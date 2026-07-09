@@ -12,6 +12,7 @@ import { weddingInfo, AlbumChapter } from "@/data/albumPhotos";
 import { Lightbox } from "@/components/Lightbox";
 import { Photo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
+import { GuestBook } from "@/components/GuestBook";
 
 type Props = { chapters: AlbumChapter[] };
 
@@ -78,7 +79,6 @@ export function TimelineTheme({ chapters }: Props) {
       {/* ── TIMELINE ─────────────────────────────────────────────────────── */}
       <div className="max-w-5xl mx-auto px-4 md:px-8 py-20">
         {chapters.map((chapter) => {
-          const chapterStartIndex = globalIndex;
           const items = chapter.photos.map((photo) => ({
             photo,
             index: globalIndex++,
@@ -183,21 +183,13 @@ export function TimelineTheme({ chapters }: Props) {
                                 <div className="w-3 h-3 rounded-full bg-[#c9a84c] border-2 border-[#f4f1eb] shadow-sm" />
                               </div>
 
-                              {/* Number hint on right */}
-                              <div className="w-[44%] flex items-center pl-4">
-                                <span className="text-6xl font-bold text-[#1e3355]/8 tabular-nums select-none leading-none">
-                                  {String(i + 1 + (chapterStartIndex > 0 ? 0 : 0)).padStart(2, "0")}
-                                </span>
-                              </div>
+                              {/* Spacer right */}
+                              <div className="w-[44%] pl-4" />
                             </>
                           ) : (
                             <>
-                              {/* Number hint on left */}
-                              <div className="w-[44%] flex items-center justify-end pr-4">
-                                <span className="text-6xl font-bold text-[#1e3355]/8 tabular-nums select-none leading-none">
-                                  {String(i + 1).padStart(2, "0")}
-                                </span>
-                              </div>
+                              {/* Spacer left */}
+                              <div className="w-[44%] pr-4" />
 
                               {/* Dot on center line */}
                               <div className="w-[12%] flex justify-center flex-shrink-0">
@@ -240,6 +232,8 @@ export function TimelineTheme({ chapters }: Props) {
           );
         })}
       </div>
+
+      <GuestBook weddingId="demo-casova-osa" variant="light" sectionBg="#f4f1eb" accentColor="#c9a84c" cardsPerRow={4} />
 
       {/* ── FOOTER ───────────────────────────────────────────────────────── */}
       <div className="border-t border-[#1e3355]/15 mx-8" />

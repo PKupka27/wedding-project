@@ -254,7 +254,14 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
         </p>
       </div>
 
-      {apiUrl && <GuestBook weddingId={weddingId} apiUrl={apiUrl} variant="light" cardsPerRow={4} />}
+      <GuestBook
+        weddingId={apiUrl ? weddingId : "demo-tm-zlato"}
+        apiUrl={apiUrl}
+        variant="light"
+        accentColor={C.accent}
+        sectionBg={C.sectionBg}
+        cardsPerRow={4}
+      />
 
       <footer className="py-8 text-center border-t" style={{ borderColor: `${C.primary}10` }}>
         <p className="text-xs tracking-widest uppercase" style={{ color: C.muted, opacity: 0.4 }}>
