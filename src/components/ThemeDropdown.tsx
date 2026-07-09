@@ -3,6 +3,9 @@
 import { useRouter } from "next/navigation";
 
 const ALL_THEMES = [
+  { id: "tm-svetlo",   label: "TM Světlo (176)" },
+  { id: "tm-zlato",    label: "TM Zlato (100)" },
+  { id: "tm-louka",    label: "TM Louka (50)" },
   { id: "klasicky",    label: "Klasický" },
   { id: "moderni",     label: "Moderní" },
   { id: "romanticke",  label: "Romantické" },
@@ -10,7 +13,7 @@ const ALL_THEMES = [
   { id: "casova-osa",  label: "Časová osa" },
   { id: "editorial",   label: "Editorial" },
   { id: "prani",       label: "Přání" },
-  { id: "prani-karty", label: "Hostovníček" },
+  { id: "hostovnicek", label: "Hostovníček" },
 ] as const;
 
 interface Props {
@@ -28,7 +31,7 @@ export function ThemeDropdown({ currentThemeId, variant = "light" }: Props) {
     <div className="relative inline-flex items-center" style={{ fontFamily: "var(--font-lato)" }}>
       <select
         value={currentThemeId}
-        onChange={(e) => router.push(`/?theme=${e.target.value}`)}
+        onChange={(e) => router.push(`/album?t=${e.target.value}`)}
         className={[
           "appearance-none cursor-pointer rounded-sm text-xs tracking-wider",
           "pl-3 pr-7 py-1.5 border outline-none transition-colors",

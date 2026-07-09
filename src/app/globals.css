@@ -50,16 +50,16 @@ html {
 }
 
 @keyframes flipFwd {
-  from { transform: rotateY(0deg); }
-  to   { transform: rotateY(-180deg); }
+  0%   { transform: rotateY(0deg); }
+  100% { transform: rotateY(-180deg); }
 }
 @keyframes flipBwd {
-  from { transform: rotateY(0deg); }
-  to   { transform: rotateY(180deg); }
+  0%   { transform: rotateY(0deg); }
+  100% { transform: rotateY(180deg); }
 }
 .book-flip-fwd {
-  animation: flipFwd 0.65s cubic-bezier(0.645, 0.045, 0.355, 1) forwards;
+  animation: flipFwd 0.75s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 .book-flip-bwd {
-  animation: flipBwd 0.65s cubic-bezier(0.645, 0.045, 0.355, 1) forwards;
+  animation: flipBwd 0.75s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }

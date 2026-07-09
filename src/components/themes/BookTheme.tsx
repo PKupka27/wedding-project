@@ -216,13 +216,13 @@ export function BookTheme({ chapters }: Props) {
   const flipForward = useCallback(() => {
     if (!canGoForward) return;
     setFlipping("forward");
-    setTimeout(() => { setSpreadIdx((i) => i + 1); setFlipping(null); }, 660);
+    setTimeout(() => { setSpreadIdx((i) => i + 1); setFlipping(null); }, 750);
   }, [canGoForward]);
 
   const flipBackward = useCallback(() => {
     if (!canGoBack) return;
     setFlipping("backward");
-    setTimeout(() => { setSpreadIdx((i) => i - 1); setFlipping(null); }, 660);
+    setTimeout(() => { setSpreadIdx((i) => i - 1); setFlipping(null); }, 750);
   }, [canGoBack]);
 
   const handlePhoto = useCallback((idx: number) => setLightboxIdx(idx), []);
@@ -283,6 +283,7 @@ export function BookTheme({ chapters }: Props) {
           <div className="relative flex mx-auto rounded-sm" style={{
             height: "min(62vh, 560px)",
             boxShadow: "0 20px 60px rgba(0,0,0,0.7), 0 4px 16px rgba(0,0,0,0.5)",
+            transformStyle: "preserve-3d",
           }}>
             {/* Page-stack illusion edges */}
             <div className="absolute rounded-r-sm" style={{ top: "4px", bottom: "4px", right: "-3px", width: "6px", background: "#e7e2d8", zIndex: 0 }} />
@@ -351,6 +352,7 @@ export function BookTheme({ chapters }: Props) {
                 transformOrigin: "left center",
                 transformStyle: "preserve-3d",
                 zIndex: 10,
+                filter: "drop-shadow(-8px 0 16px rgba(0,0,0,0.35))",
               }}>
                 {/* Front face: current right page (recto) */}
                 <div className="absolute inset-0" style={{ backfaceVisibility: "hidden" }}>
@@ -375,6 +377,7 @@ export function BookTheme({ chapters }: Props) {
                 transformOrigin: "right center",
                 transformStyle: "preserve-3d",
                 zIndex: 10,
+                filter: "drop-shadow(8px 0 16px rgba(0,0,0,0.35))",
               }}>
                 {/* Front face: current left page (verso) */}
                 <div className="absolute inset-0" style={{ backfaceVisibility: "hidden" }}>
