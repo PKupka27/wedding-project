@@ -28,7 +28,7 @@ export function ModernTheme({ chapters }: Props) {
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <div className="relative h-screen w-full overflow-hidden">
         <Image
-          src="/weddings/wedding-40.jpg"
+          src="/redlichovi/Redlichovi-02603.jpg"
           alt="Hero photo"
           fill
           className="object-cover brightness-50"

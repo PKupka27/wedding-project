@@ -50,7 +50,7 @@ export function EditorialTheme({ chapters }: Props) {
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <div className="relative h-screen w-full overflow-hidden">
         <Image
-          src="/weddings/wedding-33.jpg"
+          src="/redlichovi/Redlichovi-03308.jpg"
           alt="Hero"
           fill
           className="object-cover brightness-[0.35]"

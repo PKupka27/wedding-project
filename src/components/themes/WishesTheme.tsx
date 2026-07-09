@@ -340,7 +340,7 @@ export function WishesTheme({ chapters }: Props) {
 
       {/* HERO */}
       <div className="relative h-screen w-full overflow-hidden">
-        <Image src="/weddings/wedding-44.jpg" alt="Hero" fill className="object-cover" priority sizes="100vw"
+        <Image src="/redlichovi/Redlichovi-04529.jpg" alt="Hero" fill className="object-cover" priority sizes="100vw"
           style={{ objectPosition: "50% 22%" }} />
         <div className="absolute inset-0 bg-gradient-to-b from-rose-950/50 via-rose-950/20 to-rose-950/75" />
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white px-4">

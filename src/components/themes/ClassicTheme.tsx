@@ -28,7 +28,7 @@ export function ClassicTheme({ chapters }: Props) {
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <div className="relative h-screen w-full overflow-hidden">
         <Image
-          src="/weddings/wedding-1.jpg"
+          src="/redlichovi/Redlichovi-03692.jpg"
           alt="Hero photo"
           fill
           className="object-cover"

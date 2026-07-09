@@ -45,7 +45,7 @@ export function TimelineTheme({ chapters }: Props) {
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <div className="relative h-screen w-full overflow-hidden">
         <Image
-          src="/weddings/wedding-1.jpg"
+          src="/redlichovi/Redlichovi-03193.jpg"
           alt="Hero"
           fill
           className="object-cover brightness-[0.45]"

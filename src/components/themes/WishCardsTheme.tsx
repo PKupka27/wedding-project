@@ -259,7 +259,7 @@ export function WishCardsTheme({ chapters }: Props) {
 
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <div className="relative h-screen w-full overflow-hidden">
-        <Image src="/weddings/wedding-25.jpg" alt="Hero" fill className="object-cover" priority sizes="100vw"
+        <Image src="/redlichovi/Redlichovi-02707.jpg" alt="Hero" fill className="object-cover" priority sizes="100vw"
           style={{ objectPosition: "50% 30%" }} />
         <div className="absolute inset-0" style={{ background: "linear-gradient(to bottom,rgba(50,30,10,.55) 0%,rgba(50,30,10,.15) 45%,rgba(50,30,10,.70) 100%)" }} />
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white px-6">

@@ -43,7 +43,7 @@ export function RomanticTheme({ chapters }: Props) {
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <div className="relative h-screen w-full overflow-hidden">
         <Image
-          src="/weddings/wedding-44.jpg"
+          src="/redlichovi/Redlichovi-03159.jpg"
           alt="Hero photo"
           fill
           className="object-cover"
