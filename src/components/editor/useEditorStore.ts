@@ -48,12 +48,12 @@ export function useEditorStore(): EditorStore {
   const [slots, setSlots] = useState<Map<string, SlotState>>(new Map());
   const blobUrls = useRef<Set<string>>(new Set());
 
-  const addFilesToLibrary = useCallback(async (files: FileList | File[]) => {
+  const addFilesToLibrary = useCallback(async (files: FileList | File[]): Promise<LibraryPhoto[]> => {
     const arr = Array.from(files);
-    // Paralelní zpracování
     const results = await Promise.all(arr.map(processFile));
     results.forEach((r) => blobUrls.current.add(r.blobUrl));
     setLibrary((prev) => [...prev, ...results]);
+    return results;
   }, []);
 
   const assignPhotoToSlot = useCallback((slotId: string, libraryPhotoId: string) => {

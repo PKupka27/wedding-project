@@ -5,14 +5,14 @@
  *
  * VIEW MÓD  (EditorContext = null):
  *   Renderuje Next.js <Image fill> s objectPosition + scale z crop metadat.
- *   Identická CSS logika jako v edit módu → perfektní WYSIWYG.
  *
  * EDIT MÓD  (EditorContext ≠ null):
- *   Stejný rendering + průhledný overlay se:
  *   - drag-to-pan (myš / touch)
- *   - zoom slider (scroll kolečko nebo pinch)
- *   - drop přijetí z PhotoLibrary (HTML5 DnD)
- *   - klik na tlačítko pro výměnu fotky (file input)
+ *   - scroll-to-zoom (kolečko myši)
+ *   - drop z PhotoLibrary (HTML5 DnD, data type "text/plain" = libraryPhotoId)
+ *   - drop přímo ze systému (soubory z Finderu) → přidá do galerie + přiřadí
+ *   - drag handle (⠿) → přesun / swap slotu s jiným slotem
+ *   - "+ Foto" tlačítko → file input, ihned přiřadí do tohoto slotu
  */
 
 import Image from "next/image";
@@ -22,21 +22,17 @@ import type { PhotoCrop } from "@/types/editor";
 
 interface Props {
   slotId: string;
-  /** Výchozí src (z dat šablony) — v edit módu přepíše blobUrl/s3Url */
   defaultSrc: string;
   alt?: string;
   priority?: boolean;
   sizes?: string;
-  /** Výchozí crop z DB (view mód) nebo fallback v edit módu */
   defaultCrop?: PhotoCrop;
-  /** Předáme portrait flag pro file input / store */
   portrait?: boolean;
   className?: string;
 }
 
 const DEFAULT_CROP: PhotoCrop = { x: 50, y: 50, scale: 1.0 };
 
-/** Převede crop data na CSS styly shodné v obou módech. */
 function cropToStyle(crop: PhotoCrop): CSSProperties {
   return {
     objectFit: "cover",
@@ -60,10 +56,9 @@ export function PhotoSlot({
   const editor = useEditor();
   const slotState = editor?.slots.get(slotId);
   const crop = slotState?.crop ?? defaultCrop ?? DEFAULT_CROP;
-  const assignedSrc = editor?.getSlotSrc(slotId); // undefined = slot prázdný
+  const assignedSrc = editor?.getSlotSrc(slotId);
 
   if (!editor) {
-    // ── VIEW MÓD ──────────────────────────────────────────────────────────────
     return (
       <Image
         src={defaultSrc}
@@ -77,11 +72,10 @@ export function PhotoSlot({
     );
   }
 
-  // ── EDIT MÓD ──────────────────────────────────────────────────────────────
   return (
     <EditOverlay
       slotId={slotId}
-      src={assignedSrc}  // undefined = prázdný slot → zobrazí placeholder
+      src={assignedSrc}
       alt={alt}
       priority={priority}
       sizes={sizes}
@@ -106,7 +100,7 @@ function EditOverlay({ slotId, src, alt, priority, sizes, crop, portrait, classN
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dropOver, setDropOver] = useState(false);
 
-  // ── Drag-to-pan ─────────────────────────────────────────────────────────
+  // ── Drag-to-pan ──────────────────────────────────────────────────────────
   const onPointerDown = useCallback(
     (e: PointerEvent<HTMLDivElement>) => {
       if (e.button !== 0) return;
@@ -124,73 +118,86 @@ function EditOverlay({ slotId, src, alt, priority, sizes, crop, portrait, classN
       const { width, height } = container.getBoundingClientRect();
       const dx = ((e.clientX - dragRef.current.startX) / width) * 100;
       const dy = ((e.clientY - dragRef.current.startY) / height) * 100;
-      const newX = Math.min(100, Math.max(0, dragRef.current.cropX - dx));
-      const newY = Math.min(100, Math.max(0, dragRef.current.cropY - dy));
-      editor.setCrop(slotId, { x: newX, y: newY });
+      editor.setCrop(slotId, {
+        x: Math.min(100, Math.max(0, dragRef.current.cropX - dx)),
+        y: Math.min(100, Math.max(0, dragRef.current.cropY - dy)),
+      });
     },
     [editor, slotId]
   );
 
-  const onPointerUp = useCallback(() => {
-    dragRef.current = null;
-  }, []);
+  const onPointerUp = useCallback(() => { dragRef.current = null; }, []);
 
   // ── Scroll-to-zoom ───────────────────────────────────────────────────────
   const onWheel = useCallback(
     (e: WheelEvent<HTMLDivElement>) => {
       e.preventDefault();
-      const delta = -e.deltaY * 0.001;
-      const newScale = Math.min(3, Math.max(1, crop.scale + delta));
+      const newScale = Math.min(3, Math.max(1, crop.scale + (-e.deltaY * 0.001)));
       editor.setCrop(slotId, { scale: newScale });
     },
     [editor, slotId, crop.scale]
   );
 
-  // ── DnD příjem z PhotoLibrary ────────────────────────────────────────────
+  // ── DnD příjem ───────────────────────────────────────────────────────────
   const onDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = "copy";
     setDropOver(true);
   }, []);
 
-  const onDragLeave = useCallback(() => {
-    setDropOver(false);
-  }, []);
+  const onDragLeave = useCallback(() => setDropOver(false), []);
 
   const onDrop = useCallback(
-    (e: React.DragEvent<HTMLDivElement>) => {
+    async (e: React.DragEvent<HTMLDivElement>) => {
       e.preventDefault();
       setDropOver(false);
-      const photoId = e.dataTransfer.getData("text/plain");
-      if (photoId) {
-        editor.assignPhotoToSlot(slotId, photoId);
+
+      // 1. Slot → slot (swap / přesun)
+      const sourceSlotId = e.dataTransfer.getData("slot-id");
+      if (sourceSlotId && sourceSlotId !== slotId) {
+        const sourcePhotoId = editor.slots.get(sourceSlotId)?.libraryPhotoId;
+        const targetPhotoId = editor.slots.get(slotId)?.libraryPhotoId;
+        if (sourcePhotoId) editor.assignPhotoToSlot(slotId, sourcePhotoId);
+        else editor.clearSlot(slotId);
+        if (targetPhotoId) editor.assignPhotoToSlot(sourceSlotId, targetPhotoId);
+        else editor.clearSlot(sourceSlotId);
+        return;
+      }
+
+      // 2. Galerie (library thumbnail) → slot
+      const libraryPhotoId = e.dataTransfer.getData("text/plain");
+      if (libraryPhotoId) {
+        editor.assignPhotoToSlot(slotId, libraryPhotoId);
+        return;
+      }
+
+      // 3. Přímý drop souborů z Finderu
+      if (e.dataTransfer.files.length > 0) {
+        const added = await editor.addFilesToLibrary(e.dataTransfer.files);
+        if (added.length > 0) editor.assignPhotoToSlot(slotId, added[0].id);
       }
     },
     [editor, slotId]
   );
 
-  // ── File input (tlačítko Změnit foto) ───────────────────────────────────
+  // ── File input (+ Foto) → ihned přiřadí do tohoto slotu ─────────────────
   const onFileChange = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (file) {
-        await editor.addFilesToLibrary([file]);
-        // Nová fotka dostane ID = poslední v library — přiřadíme ji ihned
-        // (store zaručuje append order, takže čekáme na setState)
-        // Jednoduší: přidáme přes addFilesToLibrary a UI nechá uživatele přiřadit z lišty.
+      const files = e.target.files;
+      if (files?.length) {
+        const added = await editor.addFilesToLibrary(files);
+        if (added.length > 0) editor.assignPhotoToSlot(slotId, added[0].id);
       }
       e.target.value = "";
     },
-    [editor]
+    [editor, slotId]
   );
 
   return (
     <div
       ref={containerRef}
       className={`relative overflow-hidden select-none transition-shadow ${
-        dropOver
-          ? "ring-4 ring-inset ring-sky-400 cursor-copy"
-          : "cursor-grab active:cursor-grabbing"
+        dropOver ? "ring-4 ring-inset ring-sky-400 cursor-copy" : "cursor-grab active:cursor-grabbing"
       }`}
       style={{ position: "absolute", inset: 0 }}
       onClick={(e) => e.stopPropagation()}
@@ -225,39 +232,51 @@ function EditOverlay({ slotId, src, alt, priority, sizes, crop, portrait, classN
         </div>
       )}
 
-      {/* Drop highlight overlay */}
+      {/* Drop highlight */}
       {dropOver && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-sky-500/20">
-          <span className="rounded-full bg-sky-500/80 px-3 py-1 text-xs font-semibold text-white">
-            Sem
-          </span>
+          <span className="rounded-full bg-sky-500/80 px-3 py-1 text-xs font-semibold text-white">Sem</span>
         </div>
       )}
 
-      {/* Tlačítko výměny fotky */}
+      {/* Bílá obruba — vizuální indikátor slotu */}
+      <div className="pointer-events-none absolute inset-0 ring-2 ring-inset ring-white/20" />
+
+      {/* Drag handle — přesun / swap slotu (jen když je fotka přiřazena) */}
+      {src && (
+        <div
+          draggable
+          onDragStart={(e) => {
+            e.stopPropagation();
+            e.dataTransfer.setData("slot-id", slotId);
+            e.dataTransfer.effectAllowed = "move";
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          className="absolute top-2 left-2 z-10 flex cursor-move items-center justify-center rounded bg-black/60 p-1.5 backdrop-blur-sm hover:bg-black/80 transition-colors"
+          title="Přetáhni pro přesun nebo swap slotu"
+        >
+          {/* ⠿ 6-dot grid icon */}
+          <svg className="h-3 w-3 text-white" viewBox="0 0 12 12" fill="currentColor">
+            <circle cx="3"  cy="2" r="1.2"/><circle cx="9"  cy="2" r="1.2"/>
+            <circle cx="3"  cy="6" r="1.2"/><circle cx="9"  cy="6" r="1.2"/>
+            <circle cx="3" cy="10" r="1.2"/><circle cx="9" cy="10" r="1.2"/>
+          </svg>
+        </div>
+      )}
+
+      {/* + Foto — přidá soubor z disku a ihned přiřadí do tohoto slotu */}
       <button
         type="button"
         onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}
         onPointerDown={(e) => e.stopPropagation()}
         className="absolute bottom-2 right-2 z-10 rounded-full bg-black/60 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm hover:bg-black/80 transition-colors"
-        title="Přidat fotku do galerie"
+        title="Vybrat fotku pro tento slot"
       >
         + Foto
       </button>
 
-      {/* Indikátor crop módu */}
-      <div className="pointer-events-none absolute inset-0 ring-2 ring-inset ring-white/20" />
-      <div className="pointer-events-none absolute top-2 left-2 rounded bg-black/50 px-2 py-0.5 text-[10px] text-white/70">
-        {Math.round(crop.x)}% · {Math.round(crop.y)}%  ×{crop.scale.toFixed(2)}
-      </div>
-
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={onFileChange}
-      />
+      <input ref={fileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={onFileChange} />
     </div>
   );
 }

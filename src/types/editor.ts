@@ -24,8 +24,8 @@ export interface SlotState {
 export interface EditorStore {
   library: LibraryPhoto[];
   slots: Map<string, SlotState>;
-  /** Přidá soubory do galerie (s klientskou kompresí) */
-  addFilesToLibrary: (files: FileList | File[]) => Promise<void>;
+  /** Přidá soubory do galerie (s klientskou kompresí), vrátí přidané fotky */
+  addFilesToLibrary: (files: FileList | File[]) => Promise<LibraryPhoto[]>;
   /** Přiřadí foto z galerie do slotu šablony */
   assignPhotoToSlot: (slotId: string, libraryPhotoId: string) => void;
   /** Aktualizuje crop (pozice/zoom) slotu */
