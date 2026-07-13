@@ -10,10 +10,10 @@ import { TmChapter, TmPhoto, weddingInfoTM } from "@/data/tomasMisaPhotos";
 import type { WeddingContext } from "@/types/wedding";
 import { GiftSection } from "@/components/GiftSection";
 import { GuestBook } from "@/components/GuestBook";
+import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { Lightbox } from "@/components/Lightbox";
 import { PhotoSlot } from "@/components/editor/PhotoSlot";
 import { useEditor } from "@/components/editor/EditorContext";
-import { ThemeDropdown } from "@/components/ThemeDropdown";
 import type { PhotoCrop } from "@/types/editor";
 
 const C = {
@@ -125,7 +125,7 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
           <span className="text-xs font-semibold tracking-[0.5em] uppercase" style={{ color: C.primary }}>
             {info.coupleNames}
           </span>
-          <ThemeDropdown currentThemeId="tm-zlato" />
+          {!apiUrl && <ThemeDropdown currentThemeId="tm-zlato" />}
         </div>
       </nav>
 

@@ -68,8 +68,6 @@ export const chaptersT176: TmChapter[] = [
     subtitle: "Okamžik, kdy se vše změnilo",
     photos: [
     { id: "tm-04309", src: "/redlichovi-tm/Redlichovi-04309.jpg", objectPosition: "center" },
-    { id: "tm-04310-2", src: "/redlichovi-tm/Redlichovi-04310-2.jpg", objectPosition: "center" },
-    { id: "tm-04318-2", src: "/redlichovi-tm/Redlichovi-04318-2.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04322", src: "/redlichovi-tm/Redlichovi-04322.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04323", src: "/redlichovi-tm/Redlichovi-04323.jpg", objectPosition: "center" },
     { id: "tm-04391", src: "/redlichovi-tm/Redlichovi-04391.jpg", portrait: true, objectPosition: "top" },
@@ -269,7 +267,6 @@ export const chaptersT100: TmChapter[] = [
     subtitle: "Okamžik, kdy se vše změnilo",
     photos: [
     { id: "tm-04309", src: "/redlichovi-tm/Redlichovi-04309.jpg", objectPosition: "center" },
-    { id: "tm-04318-2", src: "/redlichovi-tm/Redlichovi-04318-2.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04323", src: "/redlichovi-tm/Redlichovi-04323.jpg", objectPosition: "center" },
     { id: "tm-04391", src: "/redlichovi-tm/Redlichovi-04391.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04414-2", src: "/redlichovi-tm/Redlichovi-04414-2.jpg", objectPosition: "center" },
