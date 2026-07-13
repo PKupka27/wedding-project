@@ -153,10 +153,9 @@ export const chaptersT176: TmChapter[] = [
   },
   {
     id: "hostina",
-    title: "Hostina",
-    subtitle: "Stůl plný lásky a chuti",
+    title: "Hostina a odpolední zábava",
+    subtitle: "Slavnostní stůl a odpolední hry",
     photos: [
-    { id: "tm-03341", src: "/redlichovi-tm/Redlichovi-03341.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-03375", src: "/redlichovi-tm/Redlichovi-03375.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-03383", src: "/redlichovi-tm/Redlichovi-03383.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-03393", src: "/redlichovi-tm/Redlichovi-03393.jpg", portrait: true, objectPosition: "top" },
@@ -199,8 +198,6 @@ export const chaptersT176: TmChapter[] = [
     { id: "tm-04082", src: "/redlichovi-tm/Redlichovi-04082.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04099", src: "/redlichovi-tm/Redlichovi-04099.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04112", src: "/redlichovi-tm/Redlichovi-04112.jpg", objectPosition: "top" },
-    { id: "tm-04231", src: "/redlichovi-tm/Redlichovi-04231.jpg", objectPosition: "top" },
-    { id: "tm-04267", src: "/redlichovi-tm/Redlichovi-04267.jpg", portrait: true, objectPosition: "top" },
     ],
   },
   {
@@ -222,29 +219,23 @@ export const chaptersT176: TmChapter[] = [
   },
   {
     id: "zabava",
-    title: "Zábava",
-    subtitle: "Smích, hry a volná krajina",
+    title: "Večerní zábava",
+    subtitle: "Tanec a noční veselí",
     photos: [
     { id: "tm-04397-2", src: "/redlichovi-tm/Redlichovi-04397-2.jpg", objectPosition: "center" },
     { id: "tm-04411-2", src: "/redlichovi-tm/Redlichovi-04411-2.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04413-2", src: "/redlichovi-tm/Redlichovi-04413-2.jpg", objectPosition: "center" },
     { id: "tm-04417-2", src: "/redlichovi-tm/Redlichovi-04417-2.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04428-2", src: "/redlichovi-tm/Redlichovi-04428-2.jpg", portrait: true, objectPosition: "top" },
-    { id: "tm-04437", src: "/redlichovi-tm/Redlichovi-04437.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04453-2", src: "/redlichovi-tm/Redlichovi-04453-2.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04469-2", src: "/redlichovi-tm/Redlichovi-04469-2.jpg", objectPosition: "center" },
     { id: "tm-04523-2", src: "/redlichovi-tm/Redlichovi-04523-2.jpg", objectPosition: "center" },
-    { id: "tm-04535", src: "/redlichovi-tm/Redlichovi-04535.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04557-2", src: "/redlichovi-tm/Redlichovi-04557-2.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04559-2", src: "/redlichovi-tm/Redlichovi-04559-2.jpg", objectPosition: "center" },
     { id: "tm-04575-2", src: "/redlichovi-tm/Redlichovi-04575-2.jpg", objectPosition: "center" },
     { id: "tm-04587-2", src: "/redlichovi-tm/Redlichovi-04587-2.jpg", objectPosition: "center" },
     { id: "tm-04611-2", src: "/redlichovi-tm/Redlichovi-04611-2.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04624-2", src: "/redlichovi-tm/Redlichovi-04624-2.jpg", objectPosition: "center" },
-    { id: "tm-04680", src: "/redlichovi-tm/Redlichovi-04680.jpg", objectPosition: "center" },
-    { id: "tm-04763", src: "/redlichovi-tm/Redlichovi-04763.jpg", portrait: true, objectPosition: "top" },
-    { id: "tm-04776", src: "/redlichovi-tm/Redlichovi-04776.jpg", portrait: true, objectPosition: "top" },
-    { id: "tm-05013", src: "/redlichovi-tm/Redlichovi-05013.jpg", portrait: true, objectPosition: "top" },
     ],
   },
 ];
@@ -332,10 +323,9 @@ export const chaptersT100: TmChapter[] = [
   },
   {
     id: "hostina",
-    title: "Hostina",
-    subtitle: "Stůl plný lásky a chuti",
+    title: "Hostina a odpolední zábava",
+    subtitle: "Slavnostní stůl a odpolední hry",
     photos: [
-    { id: "tm-03341", src: "/redlichovi-tm/Redlichovi-03341.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-03383", src: "/redlichovi-tm/Redlichovi-03383.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-03399", src: "/redlichovi-tm/Redlichovi-03399.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-03439", src: "/redlichovi-tm/Redlichovi-03439.jpg", isGift: true, objectPosition: "center" },
@@ -360,7 +350,6 @@ export const chaptersT100: TmChapter[] = [
     { id: "tm-04064", src: "/redlichovi-tm/Redlichovi-04064.jpg", objectPosition: "center" },
     { id: "tm-04082", src: "/redlichovi-tm/Redlichovi-04082.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04112", src: "/redlichovi-tm/Redlichovi-04112.jpg", objectPosition: "top" },
-    { id: "tm-04267", src: "/redlichovi-tm/Redlichovi-04267.jpg", portrait: true, objectPosition: "top" },
     ],
   },
   {
@@ -377,8 +366,8 @@ export const chaptersT100: TmChapter[] = [
   },
   {
     id: "zabava",
-    title: "Zábava",
-    subtitle: "Smích, hry a volná krajina",
+    title: "Večerní zábava",
+    subtitle: "Tanec a noční veselí",
     photos: [
     { id: "tm-04411-2", src: "/redlichovi-tm/Redlichovi-04411-2.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04428-2", src: "/redlichovi-tm/Redlichovi-04428-2.jpg", portrait: true, objectPosition: "top" },
@@ -387,9 +376,6 @@ export const chaptersT100: TmChapter[] = [
     { id: "tm-04557-2", src: "/redlichovi-tm/Redlichovi-04557-2.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04587-2", src: "/redlichovi-tm/Redlichovi-04587-2.jpg", objectPosition: "center" },
     { id: "tm-04611-2", src: "/redlichovi-tm/Redlichovi-04611-2.jpg", portrait: true, objectPosition: "top" },
-    { id: "tm-04680", src: "/redlichovi-tm/Redlichovi-04680.jpg", objectPosition: "center" },
-    { id: "tm-04776", src: "/redlichovi-tm/Redlichovi-04776.jpg", portrait: true, objectPosition: "top" },
-    { id: "tm-05013", src: "/redlichovi-tm/Redlichovi-05013.jpg", portrait: true, objectPosition: "top" },
     ],
   },
 ];
@@ -446,10 +432,9 @@ export const chaptersT50: TmChapter[] = [
   },
   {
     id: "hostina",
-    title: "Hostina",
-    subtitle: "Stůl plný lásky a chuti",
+    title: "Hostina a odpolední zábava",
+    subtitle: "Slavnostní stůl a odpolední hry",
     photos: [
-    { id: "tm-03341", src: "/redlichovi-tm/Redlichovi-03341.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-03399", src: "/redlichovi-tm/Redlichovi-03399.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-03543", src: "/redlichovi-tm/Redlichovi-03543.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-03608", src: "/redlichovi-tm/Redlichovi-03608.jpg", portrait: true, objectPosition: "top" },
@@ -461,7 +446,6 @@ export const chaptersT50: TmChapter[] = [
     { id: "tm-03963", src: "/redlichovi-tm/Redlichovi-03963.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-03985", src: "/redlichovi-tm/Redlichovi-03985.jpg", objectPosition: "center" },
     { id: "tm-04082", src: "/redlichovi-tm/Redlichovi-04082.jpg", portrait: true, objectPosition: "top" },
-    { id: "tm-04267", src: "/redlichovi-tm/Redlichovi-04267.jpg", portrait: true, objectPosition: "top" },
     ],
   },
   {
@@ -477,13 +461,11 @@ export const chaptersT50: TmChapter[] = [
   },
   {
     id: "zabava",
-    title: "Zábava",
-    subtitle: "Smích, hry a volná krajina",
+    title: "Večerní zábava",
+    subtitle: "Tanec a noční veselí",
     photos: [
     { id: "tm-04411-2", src: "/redlichovi-tm/Redlichovi-04411-2.jpg", portrait: true, objectPosition: "top" },
-    { id: "tm-04437", src: "/redlichovi-tm/Redlichovi-04437.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04557-2", src: "/redlichovi-tm/Redlichovi-04557-2.jpg", portrait: true, objectPosition: "top" },
-    { id: "tm-04776", src: "/redlichovi-tm/Redlichovi-04776.jpg", portrait: true, objectPosition: "top" },
     ],
   },
 ];
