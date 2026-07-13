@@ -72,8 +72,6 @@ export const chaptersT176: TmChapter[] = [
     { id: "tm-04323", src: "/redlichovi-tm/Redlichovi-04323.jpg", objectPosition: "center" },
     { id: "tm-04391", src: "/redlichovi-tm/Redlichovi-04391.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04408", src: "/redlichovi-tm/Redlichovi-04408.jpg", portrait: true, objectPosition: "top" },
-    { id: "tm-04414-2", src: "/redlichovi-tm/Redlichovi-04414-2.jpg", objectPosition: "center" },
-    { id: "tm-04600", src: "/redlichovi-tm/Redlichovi-04600.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-02576", src: "/redlichovi-tm/Redlichovi-02576.jpg", objectPosition: "center" },
     { id: "tm-02583", src: "/redlichovi-tm/Redlichovi-02583.jpg", objectPosition: "center" },
     { id: "tm-02594", src: "/redlichovi-tm/Redlichovi-02594.jpg", portrait: true, objectPosition: "top" },
@@ -87,6 +85,7 @@ export const chaptersT176: TmChapter[] = [
     { id: "tm-02739", src: "/redlichovi-tm/Redlichovi-02739.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-02760", src: "/redlichovi-tm/Redlichovi-02760.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-02768", src: "/redlichovi-tm/Redlichovi-02768.jpg", objectPosition: "center" },
+    { id: "tm-04600", src: "/redlichovi-tm/Redlichovi-04600.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-02780", src: "/redlichovi-tm/Redlichovi-02780.jpg", objectPosition: "center" },
     { id: "tm-02788", src: "/redlichovi-tm/Redlichovi-02788.jpg", objectPosition: "center" },
     { id: "tm-02791", src: "/redlichovi-tm/Redlichovi-02791.jpg", portrait: true, objectPosition: "top" },
@@ -220,6 +219,7 @@ export const chaptersT176: TmChapter[] = [
     title: "Večerní zábava",
     subtitle: "Tanec a noční veselí",
     photos: [
+    { id: "tm-04414-2", src: "/redlichovi-tm/Redlichovi-04414-2.jpg", objectPosition: "center" },
     { id: "tm-04397-2", src: "/redlichovi-tm/Redlichovi-04397-2.jpg", objectPosition: "center" },
     { id: "tm-04411-2", src: "/redlichovi-tm/Redlichovi-04411-2.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04413-2", src: "/redlichovi-tm/Redlichovi-04413-2.jpg", objectPosition: "center" },
@@ -269,7 +269,6 @@ export const chaptersT100: TmChapter[] = [
     { id: "tm-04309", src: "/redlichovi-tm/Redlichovi-04309.jpg", objectPosition: "center" },
     { id: "tm-04323", src: "/redlichovi-tm/Redlichovi-04323.jpg", objectPosition: "center" },
     { id: "tm-04391", src: "/redlichovi-tm/Redlichovi-04391.jpg", portrait: true, objectPosition: "top" },
-    { id: "tm-04414-2", src: "/redlichovi-tm/Redlichovi-04414-2.jpg", objectPosition: "center" },
     { id: "tm-02576", src: "/redlichovi-tm/Redlichovi-02576.jpg", objectPosition: "center" },
     { id: "tm-02594", src: "/redlichovi-tm/Redlichovi-02594.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-02634", src: "/redlichovi-tm/Redlichovi-02634.jpg", objectPosition: "center" },
@@ -366,6 +365,7 @@ export const chaptersT100: TmChapter[] = [
     title: "Večerní zábava",
     subtitle: "Tanec a noční veselí",
     photos: [
+    { id: "tm-04414-2", src: "/redlichovi-tm/Redlichovi-04414-2.jpg", objectPosition: "center" },
     { id: "tm-04411-2", src: "/redlichovi-tm/Redlichovi-04411-2.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04428-2", src: "/redlichovi-tm/Redlichovi-04428-2.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-04453-2", src: "/redlichovi-tm/Redlichovi-04453-2.jpg", portrait: true, objectPosition: "top" },
@@ -397,7 +397,6 @@ export const chaptersT50: TmChapter[] = [
     subtitle: "Okamžik, kdy se vše změnilo",
     photos: [
     { id: "tm-04309", src: "/redlichovi-tm/Redlichovi-04309.jpg", objectPosition: "center" },
-    { id: "tm-04600", src: "/redlichovi-tm/Redlichovi-04600.jpg", portrait: true, objectPosition: "top" },
     { id: "tm-02576", src: "/redlichovi-tm/Redlichovi-02576.jpg", objectPosition: "center" },
     { id: "tm-02634", src: "/redlichovi-tm/Redlichovi-02634.jpg", objectPosition: "center" },
     { id: "tm-02724", src: "/redlichovi-tm/Redlichovi-02724.jpg", portrait: true, objectPosition: "top" },
@@ -405,6 +404,7 @@ export const chaptersT50: TmChapter[] = [
     { id: "tm-02800", src: "/redlichovi-tm/Redlichovi-02800.jpg", objectPosition: "center" },
     { id: "tm-02803", src: "/redlichovi-tm/Redlichovi-02803.jpg", objectPosition: "center" },
     { id: "tm-02832", src: "/redlichovi-tm/Redlichovi-02832.jpg", objectPosition: "top" },
+    { id: "tm-04600", src: "/redlichovi-tm/Redlichovi-04600.jpg", portrait: true, objectPosition: "top" },
     ],
   },
   {
