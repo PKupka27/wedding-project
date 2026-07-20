@@ -164,7 +164,7 @@ export function TomasMisaLouka({ chapters, apiUrl, wedding }: Props) {
                       <div key={rowIdx} className="flex gap-2" style={{ height: 280 }}>
                         {row.map((photo) => {
                           const gi = photoIndexMap.get(photo.id) ?? 0;
-                          return <GalleryCell key={photo.id} photo={photo} height={280} sizes="50vw" onClick={() => !editor && setLightboxIndex(gi)} />;
+                          return <GalleryCell key={photo.id} photo={photo} height={280} sizes="50vw" style={{ flex: 1 }} onClick={() => !editor && setLightboxIndex(gi)} />;
                         })}
                       </div>
                     );

@@ -151,7 +151,7 @@ export function TomasMisaSvetlo({ chapters, apiUrl, wedding }: Props) {
 
       {/* HERO — split text left / photo right */}
       <div className="relative h-screen w-full flex">
-        <div className="relative z-10 flex flex-col justify-center px-10 md:px-20 w-full md:w-2/5"
+        <div className="hidden md:flex relative z-10 flex-col justify-center px-20 w-2/5"
           style={{ backgroundColor: C.bg }}>
           <p className="text-[10px] tracking-[0.6em] uppercase mb-6" style={{ color: C.accent }}>
             {info.date}
@@ -218,7 +218,7 @@ export function TomasMisaSvetlo({ chapters, apiUrl, wedding }: Props) {
                           {row.map((photo) => {
                             const gi = photoIndexMap.get(photo.id) ?? 0;
                             return (
-                              <GalleryCell key={photo.id} photo={photo} height={320}
+                              <GalleryCell key={photo.id} photo={photo} flex={1} height={320}
                                 sizes="50vw" onClick={() => !editor && setLightboxIndex(gi)} />
                             );
                           })}
