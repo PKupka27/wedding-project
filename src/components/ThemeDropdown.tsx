@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 
 const ALL_THEMES = [
-  { id: "tm-svetlo",   label: "TM Světlo (176)" },
-  { id: "tm-zlato",    label: "TM Zlato (100)" },
-  { id: "tm-louka",    label: "TM Louka (50)" },
+  { id: "tm-svetlo",   label: "Světlo (176)" },
+  { id: "tm-zlato",    label: "Zlato (100)" },
+  { id: "tm-louka",    label: "Louka (50)" },
   { id: "klasicky",    label: "Klasický" },
   { id: "moderni",     label: "Moderní" },
   { id: "romanticke",  label: "Romantické" },

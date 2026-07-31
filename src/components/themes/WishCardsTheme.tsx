@@ -1,16 +1,14 @@
 "use client";
 /**
- * Hostovníček — split-card layout.
- * Each photo card is split: photo on the LEFT, comments section on the RIGHT.
- * Clearly different from the speech-bubble (WishesTheme) approach.
- * Mobile: stacked (photo top, comments below).
- * Adding a wish works fully in-memory — nothing saved to DB yet.
+ * Hostovníček — photo card layout with likes.
+ * Each card shows the photo with a like button overlay.
+ * Guest messages are collected in the GuestBook section at the bottom.
  */
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { weddingInfo, AlbumChapter, WishPhoto, Comment } from "@/data/albumPhotos";
+import { weddingInfo, AlbumChapter, WishPhoto } from "@/data/albumPhotos";
 import { Lightbox } from "@/components/Lightbox";
 import { Photo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
@@ -25,71 +23,23 @@ function flatPhotos(chapters: AlbumChapter<WishPhoto>[]): Photo[] {
   return chapters.flatMap((c) => c.photos);
 }
 
-// Avatar color from name
-const AVATAR_COLORS = ["#f5d5b8", "#b8d5f5", "#b8f5d5", "#f5f5b8", "#d5b8f5", "#f5b8d5", "#b8f5f5", "#f5c5a3"];
-function avatarBg(author: string) {
-  let h = 0;
-  for (let i = 0; i < author.length; i++) h = (h * 31 + author.charCodeAt(i)) & 0xffff;
-  return AVATAR_COLORS[h % AVATAR_COLORS.length];
-}
-function initials(author: string) {
-  return author.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-}
+// ── Photo card with like button ───────────────────────────────────────────────
+function PhotoCard({ photo, index, onOpen }: { photo: WishPhoto; index: number; onOpen: (i: number) => void }) {
+  const [liked, setLiked] = useState(false);
+  const [likeCount, setLikeCount] = useState(0);
 
-// ── Single comment row ────────────────────────────────────────────────────────
-function CommentRow({ comment, isNew }: { comment: Comment & { isNew?: boolean }; isNew?: boolean }) {
-  return (
-    <div className="flex gap-3 items-start py-3 border-b border-stone-100 last:border-0">
-      <div
-        className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-[10px] font-black mt-0.5"
-        style={{ backgroundColor: avatarBg(comment.author), color: ACCENT }}
-      >
-        {initials(comment.author)}
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-          <span className="text-[12px] font-bold" style={{ color: ACCENT, fontFamily: "var(--font-playfair)" }}>
-            {comment.author}
-          </span>
-          {isNew && (
-            <span className="text-[9px] uppercase tracking-widest font-bold px-1.5 py-0.5 rounded" style={{ backgroundColor: "#f5d5b8", color: ACCENT }}>
-              nové
-            </span>
-          )}
-        </div>
-        <p className="text-[12.5px] text-stone-600 leading-relaxed italic" style={{ fontFamily: "var(--font-lato)" }}>
-          {comment.text}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-// ── Split photo card ──────────────────────────────────────────────────────────
-function PhotoCard({ photo, index, onOpen, commentEnabled }: { photo: WishPhoto; index: number; onOpen: (i: number) => void; commentEnabled: boolean }) {
-  const [comments, setComments] = useState<(Comment & { isNew?: boolean })[]>(
-    (photo.comments ?? []).map((c) => ({ ...c, isNew: false }))
-  );
-  const [showForm, setShowForm] = useState(false);
-  const [author, setAuthor] = useState("");
-  const [text, setText] = useState("");
-  const [error, setError] = useState("");
-  const textRef = useRef<HTMLTextAreaElement>(null);
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!author.trim()) { setError("Zadejte prosím své jméno."); return; }
-    if (!text.trim())   { setError("Napište prosím přání."); return; }
-    setComments((p) => [...p, { id: `local-${Date.now()}`, author: author.trim(), text: text.trim(), isNew: true }]);
-    setAuthor(""); setText(""); setError(""); setShowForm(false);
+  function handleLike(e: React.MouseEvent) {
+    e.stopPropagation();
+    setLiked((prev) => {
+      setLikeCount((c) => prev ? c - 1 : c + 1);
+      return !prev;
+    });
   }
 
   return (
-    <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-200/60 flex flex-col md:flex-row">
-
-      {/* ── LEFT: Photo ─────────────────────────────────────────────────── */}
+    <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-200/60">
       <button
-        className={`relative flex-shrink-0 overflow-hidden group cursor-pointer block w-full aspect-[3/2] ${commentEnabled ? "md:w-[52%] md:aspect-auto md:self-stretch" : "md:aspect-[16/9]"}`}
+        className="relative w-full aspect-[3/2] md:aspect-[16/9] overflow-hidden group cursor-pointer block"
         onClick={() => onOpen(index)}
         aria-label={photo.caption ?? "Open photo"}
       >
@@ -101,7 +51,7 @@ function PhotoCard({ photo, index, onOpen, commentEnabled }: { photo: WishPhoto;
           style={{ objectPosition: photo.objectPosition ?? "center" }}
           sizes="(max-width: 768px) 100vw, 55vw"
         />
-        {/* Caption strip at bottom */}
+        {/* Caption strip */}
         {photo.caption && (
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-4 py-4 pointer-events-none">
             <p className="text-white/90 text-sm italic leading-snug" style={{ fontFamily: "var(--font-playfair)", fontSize: "0.95rem" }}>
@@ -118,119 +68,27 @@ function PhotoCard({ photo, index, onOpen, commentEnabled }: { photo: WishPhoto;
             </svg>
           </div>
         </div>
+        {/* Like button */}
+        <button
+          onClick={handleLike}
+          aria-label={liked ? "Odebrat like" : "Dát like"}
+          className="absolute bottom-3 left-3 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full backdrop-blur-sm transition-all duration-200 hover:scale-110 active:scale-95"
+          style={{ backgroundColor: liked ? "rgba(124,92,62,0.85)" : "rgba(255,255,255,0.20)" }}
+        >
+          <svg
+            className="w-4 h-4 transition-colors duration-200"
+            viewBox="0 0 24 24"
+            fill={liked ? "white" : "none"}
+            stroke={liked ? "none" : "white"}
+            strokeWidth={1.8}
+          >
+            <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
+          </svg>
+          {likeCount > 0 && (
+            <span className="text-[11px] font-bold text-white leading-none">{likeCount}</span>
+          )}
+        </button>
       </button>
-
-      {/* ── Vertical divider + Comments (only when enabled) ──────────────── */}
-      {commentEnabled && <div className="hidden md:block w-px bg-stone-100 flex-shrink-0" />}
-
-      {commentEnabled && <div className="flex-1 flex flex-col min-h-0 p-5">
-
-        {/* Header */}
-        <div className="flex items-center justify-between mb-3 pb-3 border-b border-stone-100">
-          <div className="flex items-center gap-2">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: ACCENT }}>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
-                d="M17 8h2a2 2 0 012 2v9l-4-4H5a2 2 0 01-2-2V4a2 2 0 012-2h10a2 2 0 012 2v4z" />
-            </svg>
-            <span className="text-[11px] font-bold tracking-[0.3em] uppercase" style={{ color: ACCENT }}>
-              Přání hostů
-            </span>
-          </div>
-          {comments.length > 0 && (
-            <span
-              className="text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center text-white flex-shrink-0"
-              style={{ backgroundColor: ACCENT }}
-            >
-              {comments.length}
-            </span>
-          )}
-        </div>
-
-        {/* Comment list */}
-        <div className="flex-1 overflow-y-auto" style={{ maxHeight: 280 }}>
-          {comments.length > 0 ? (
-            <div className="flex flex-col">
-              {comments.map((c) => (
-                <CommentRow key={c.id} comment={c} isNew={c.isNew} />
-              ))}
-            </div>
-          ) : (
-            !showForm && (
-              <div className="flex flex-col items-center justify-center py-6 gap-2">
-                <svg className="w-8 h-8 text-stone-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                </svg>
-                <p className="text-[12px] italic text-stone-400" style={{ fontFamily: "var(--font-lato)" }}>
-                  Zatím žádné přání
-                </p>
-              </div>
-            )
-          )}
-        </div>
-
-        {/* Add comment form / button */}
-        <div className="mt-3 pt-3 border-t border-stone-100">
-          {showForm ? (
-            <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-              <div className="flex gap-2">
-                <div className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center border-2 border-dashed border-stone-300 mt-0.5">
-                  <svg className="w-3 h-3 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5}
-                      d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                  </svg>
-                </div>
-                <input
-                  value={author}
-                  onChange={(e) => setAuthor(e.target.value)}
-                  placeholder="Vaše jméno"
-                  className="flex-1 px-3 py-1.5 rounded-lg border border-stone-200 text-sm text-stone-800 placeholder:text-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-200 bg-stone-50"
-                />
-              </div>
-              <textarea
-                ref={textRef}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder="Napište přání novomanželům…"
-                rows={3}
-                className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm text-stone-800 placeholder:text-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-200 bg-stone-50 resize-none leading-relaxed"
-              />
-              {error && <p className="text-[11px] text-red-400">{error}</p>}
-              <div className="flex gap-2 items-center">
-                <button type="submit"
-                  className="flex-1 py-1.5 text-white text-[11px] font-bold tracking-[0.2em] uppercase rounded-lg transition-opacity hover:opacity-85"
-                  style={{ backgroundColor: ACCENT }}>
-                  Přidat přání
-                </button>
-                <button type="button" onClick={() => { setShowForm(false); setError(""); }}
-                  className="px-3 py-1.5 text-stone-400 text-xs hover:text-stone-600 transition-colors">
-                  Zrušit
-                </button>
-              </div>
-              <p className="text-[10px] text-stone-300 text-center">Přání se zatím neukládají · ukládání připravujeme</p>
-            </form>
-          ) : (
-            <button
-              onClick={() => { setShowForm(true); setTimeout(() => textRef.current?.focus(), 80); }}
-              className="flex items-center gap-2 group w-full"
-            >
-              <div
-                className="w-7 h-7 rounded-full border-2 border-dashed flex items-center justify-center transition-colors group-hover:bg-[#f8f2ea]"
-                style={{ borderColor: ACCENT + "50" }}
-              >
-                <svg className="w-3 h-3 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                  style={{ color: ACCENT + "80" }}>
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-                </svg>
-              </div>
-              <span className="text-[12px] font-semibold transition-colors" style={{ color: ACCENT + "90", fontFamily: "var(--font-lato)" }}>
-                {comments.length > 0 ? "Přidat další přání" : "Přidat přání"}
-              </span>
-            </button>
-          )}
-        </div>
-
-      </div>}
     </div>
   );
 }
@@ -314,7 +172,7 @@ export function WishCardsTheme({ chapters }: Props) {
               {/* Single column — split cards are wide, 1 per row works well */}
               <div className="max-w-4xl mx-auto px-4 md:px-8 flex flex-col gap-6">
                 {chapterPhotos.map(({ photo, index }) => (
-                  <PhotoCard key={photo.id} photo={photo} index={index} onOpen={setLightboxIndex} commentEnabled={index < 5} />
+                  <PhotoCard key={photo.id} photo={photo} index={index} onOpen={setLightboxIndex} />
                 ))}
               </div>
 
