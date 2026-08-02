@@ -138,7 +138,7 @@ export function EditorialTheme({ chapters }: Props) {
               {/* ── Masonry columns ──────────────────────────────────────── */}
               {/* Mobile: 1 column */}
               <div className="flex flex-col gap-3 md:hidden">
-                {chapterPhotos.map(({ photo, index }) => (
+                {chapterPhotos.map(({ photo, index }, pi) => (
                   <button
                     key={photo.id}
                     className="relative w-full aspect-[3/2] overflow-hidden group cursor-pointer"
@@ -153,7 +153,7 @@ export function EditorialTheme({ chapters }: Props) {
                       style={{ objectPosition: photo.objectPosition ?? "center" }}
                       sizes="100vw"
                     />
-                    {photo.caption && (
+                    {pi % 5 === 4 && photo.caption && (
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 py-3 pointer-events-none">
                         <p className="text-white text-xs uppercase tracking-widest font-medium leading-snug">{photo.caption}</p>
                       </div>
@@ -167,7 +167,7 @@ export function EditorialTheme({ chapters }: Props) {
                 className="hidden md:block"
                 style={{ columns: cols, columnGap: "12px" }}
               >
-                {chapterPhotos.map(({ photo, index }) => (
+                {chapterPhotos.map(({ photo, index }, pi) => (
                   <div
                     key={photo.id}
                     className="break-inside-avoid mb-3 overflow-hidden group relative cursor-pointer"
@@ -192,7 +192,7 @@ export function EditorialTheme({ chapters }: Props) {
                         style={{ backgroundColor: ACCENT }}
                       />
                     </div>
-                    {photo.caption && (
+                    {pi % 5 === 4 && photo.caption && (
                       <p className="text-[11px] uppercase tracking-widest font-bold text-black/40 mt-2 mb-1 leading-tight px-0.5">
                         {photo.caption}
                       </p>

@@ -1,11 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Chapter, weddingInfo } from "@/data/photos";
+import { Chapter, Photo, weddingInfo } from "@/data/photos";
 import { JustifiedGallery } from "@/components/JustifiedGallery";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
 
 type Props = { chapters: Chapter[] };
+
+function sparseCaptions(photos: Photo[], every = 5): Photo[] {
+  return photos.map((p, i) => ((i + 1) % every === 0 ? p : { ...p, caption: undefined }));
+}
 
 const CHAPTER_NUMS = ["01", "02", "03", "04", "05"] as const;
 
@@ -86,7 +90,7 @@ export function ModernTheme({ chapters }: Props) {
             </div>
 
             <JustifiedGallery
-              photos={chapter.photos}
+              photos={sparseCaptions(chapter.photos)}
               rowHeight={350}
               captionClass="text-white text-xs tracking-widest uppercase font-medium"
               gap="gap-3"

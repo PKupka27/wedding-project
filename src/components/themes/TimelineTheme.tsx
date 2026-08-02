@@ -119,7 +119,8 @@ export function TimelineTheme({ chapters }: Props) {
 
                 <div className="flex flex-col gap-12 md:gap-16">
                   {items.map(({ photo, index }, i) => {
-                    const isLeft = i % 2 === 0;
+                    const isLeft      = i % 2 === 0;
+                    const showCaption = i % 5 === 4;
 
                     return (
                       <div key={photo.id} className="relative">
@@ -144,7 +145,7 @@ export function TimelineTheme({ chapters }: Props) {
                                 sizes="90vw"
                               />
                             </button>
-                            {photo.caption && (
+                            {showCaption && photo.caption && (
                               <p className="text-xs text-[#1e3355]/60 leading-relaxed italic">{photo.caption}</p>
                             )}
                           </div>
@@ -171,7 +172,7 @@ export function TimelineTheme({ chapters }: Props) {
                                     sizes="44vw"
                                   />
                                 </button>
-                                {photo.caption && (
+                                {showCaption && photo.caption && (
                                   <p className="text-xs text-[#1e3355]/55 italic text-right leading-relaxed max-w-[90%]">
                                     {photo.caption}
                                   </p>
@@ -213,7 +214,7 @@ export function TimelineTheme({ chapters }: Props) {
                                     sizes="44vw"
                                   />
                                 </button>
-                                {photo.caption && (
+                                {showCaption && photo.caption && (
                                   <p className="text-xs text-[#1e3355]/55 italic leading-relaxed max-w-[90%]">
                                     {photo.caption}
                                   </p>
