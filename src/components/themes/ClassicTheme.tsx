@@ -1,10 +1,15 @@
 import Image from "next/image";
-import { Chapter, weddingInfo } from "@/data/photos";
+import { Chapter, Photo, weddingInfo } from "@/data/photos";
 import { JustifiedGallery } from "@/components/JustifiedGallery";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
 
 type Props = { chapters: Chapter[] };
+
+/** Keep caption only on every 5th photo (index 4, 9, 14 …) within a chapter. */
+function sparseCaptions(photos: Photo[], every = 5): Photo[] {
+  return photos.map((p, i) => ((i + 1) % every === 0 ? p : { ...p, caption: undefined }));
+}
 
 export function ClassicTheme({ chapters }: Props) {
   return (
@@ -100,7 +105,7 @@ export function ClassicTheme({ chapters }: Props) {
             </div>
 
             <JustifiedGallery
-              photos={chapter.photos}
+              photos={sparseCaptions(chapter.photos)}
               rowHeight={370}
               captionClass="text-white/90 text-xs italic tracking-wide"
               gap="gap-4"

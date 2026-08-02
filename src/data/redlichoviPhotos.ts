@@ -8,7 +8,7 @@ export const weddingInfoPB = {
   siteTitle: "Naše svatba",
   tagline: "Náš nejkrásnější den",
   closingQuote: "Dnes, zítra a navždy.",
-  photographer: "Redlich Photography",
+  photographer: "Váš fotograf",
 } as const;
 
 export const chaptersR200: AlbumChapter[] = [
