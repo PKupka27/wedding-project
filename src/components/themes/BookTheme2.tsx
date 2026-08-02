@@ -122,7 +122,7 @@ function PhotoGrid({
 
   if (n >= 5) {
     return (
-      <div className="flex flex-col min-h-0" style={{ gap: 0 }}>
+      <div className="flex flex-col w-full h-full min-h-0" style={{ gap: 0 }}>
         <div className="flex flex-[3] min-h-0" style={{ gap: 2 }}>
           <Cell photo={photos[0]} globalIdx={photoStart} className="relative flex-[3] min-w-0" sizes="200px" />
           <Cell photo={photos[1]} globalIdx={photoStart + 1} className="relative flex-[2] min-w-0" sizes="150px" />
@@ -139,7 +139,7 @@ function PhotoGrid({
 
   if (n === 4) {
     return (
-      <div className="flex flex-col min-h-0" style={{ gap: 0 }}>
+      <div className="flex flex-col w-full h-full min-h-0" style={{ gap: 0 }}>
         <div className="flex flex-[3] min-h-0" style={{ gap: 2 }}>
           <Cell photo={photos[0]} globalIdx={photoStart} className="relative flex-[2] min-w-0" sizes="180px" />
           <div className="flex flex-col flex-[1]" style={{ gap: 2 }}>
@@ -154,7 +154,7 @@ function PhotoGrid({
   }
 
   return (
-    <div className="flex min-h-0" style={{ gap: 2 }}>
+    <div className="flex w-full h-full min-h-0" style={{ gap: 2 }}>
       {photos.map((p, i) => (
         <Cell key={p.id} photo={p} globalIdx={photoStart + i} className="relative flex-1 min-h-0" sizes="200px" />
       ))}
