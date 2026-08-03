@@ -364,31 +364,52 @@ function ClipDefs() {
   return (
     <svg width="0" height="0" style={{ position: "absolute", overflow: "hidden" }} aria-hidden>
       <defs>
-        {/* Cloud for top-left photo (3 bumps) */}
+        {/*
+          Clouds: built from overlapping ellipses ONLY — no flat-bottom rectangle.
+          Central large ellipse + bumps top + smaller bumps bottom + side fills.
+        */}
+
+        {/* Cloud 1 — 3 top bumps */}
         <clipPath id="b3-cloud-1" clipPathUnits="objectBoundingBox">
-          <ellipse cx="0.28" cy="0.50" rx="0.24" ry="0.22" />
-          <ellipse cx="0.52" cy="0.34" rx="0.28" ry="0.26" />
-          <ellipse cx="0.74" cy="0.48" rx="0.22" ry="0.21" />
-          <rect    x="0.05"  y="0.48" width="0.90" height="0.38" rx="0.04" />
+          <ellipse cx="0.50" cy="0.54" rx="0.44" ry="0.34" />   {/* body */}
+          <ellipse cx="0.26" cy="0.40" rx="0.23" ry="0.23" />   {/* top-left bump */}
+          <ellipse cx="0.50" cy="0.25" rx="0.26" ry="0.26" />   {/* top-center bump */}
+          <ellipse cx="0.74" cy="0.40" rx="0.23" ry="0.23" />   {/* top-right bump */}
+          <ellipse cx="0.12" cy="0.57" rx="0.14" ry="0.21" />   {/* left side fill */}
+          <ellipse cx="0.88" cy="0.57" rx="0.14" ry="0.21" />   {/* right side fill */}
+          <ellipse cx="0.33" cy="0.76" rx="0.20" ry="0.17" />   {/* bottom-left bump */}
+          <ellipse cx="0.67" cy="0.76" rx="0.20" ry="0.17" />   {/* bottom-right bump */}
         </clipPath>
-        {/* Cloud for top-right photo (3 bumps, shifted) */}
+
+        {/* Cloud 2 — 3 top bumps, slightly different spread */}
         <clipPath id="b3-cloud-2" clipPathUnits="objectBoundingBox">
-          <ellipse cx="0.26" cy="0.52" rx="0.22" ry="0.22" />
-          <ellipse cx="0.50" cy="0.36" rx="0.27" ry="0.26" />
-          <ellipse cx="0.76" cy="0.50" rx="0.24" ry="0.22" />
-          <rect    x="0.05"  y="0.50" width="0.90" height="0.36" rx="0.04" />
+          <ellipse cx="0.50" cy="0.55" rx="0.43" ry="0.33" />
+          <ellipse cx="0.24" cy="0.39" rx="0.22" ry="0.22" />
+          <ellipse cx="0.50" cy="0.23" rx="0.25" ry="0.25" />
+          <ellipse cx="0.76" cy="0.39" rx="0.22" ry="0.22" />
+          <ellipse cx="0.11" cy="0.58" rx="0.13" ry="0.22" />
+          <ellipse cx="0.89" cy="0.58" rx="0.13" ry="0.22" />
+          <ellipse cx="0.34" cy="0.77" rx="0.19" ry="0.16" />
+          <ellipse cx="0.66" cy="0.77" rx="0.19" ry="0.16" />
         </clipPath>
-        {/* Cloud for bottom photo (4 bumps — wider) */}
+
+        {/* Cloud 3 — 4 top bumps, wider (bottom photo landscape) */}
         <clipPath id="b3-cloud-3" clipPathUnits="objectBoundingBox">
-          <ellipse cx="0.18" cy="0.54" rx="0.20" ry="0.20" />
-          <ellipse cx="0.40" cy="0.38" rx="0.23" ry="0.23" />
-          <ellipse cx="0.62" cy="0.38" rx="0.23" ry="0.23" />
-          <ellipse cx="0.82" cy="0.52" rx="0.20" ry="0.20" />
-          <rect    x="0.04"  y="0.52" width="0.92" height="0.35" rx="0.04" />
+          <ellipse cx="0.50" cy="0.55" rx="0.47" ry="0.31" />
+          <ellipse cx="0.18" cy="0.40" rx="0.20" ry="0.20" />
+          <ellipse cx="0.38" cy="0.26" rx="0.22" ry="0.22" />
+          <ellipse cx="0.62" cy="0.26" rx="0.22" ry="0.22" />
+          <ellipse cx="0.82" cy="0.40" rx="0.20" ry="0.20" />
+          <ellipse cx="0.06" cy="0.58" rx="0.12" ry="0.21" />
+          <ellipse cx="0.94" cy="0.58" rx="0.12" ry="0.21" />
+          <ellipse cx="0.28" cy="0.76" rx="0.19" ry="0.16" />
+          <ellipse cx="0.72" cy="0.76" rx="0.19" ry="0.16" />
+          <ellipse cx="0.50" cy="0.80" rx="0.18" ry="0.15" />
         </clipPath>
-        {/* Heart shape */}
+
+        {/* Heart — wider (control points push lobes outward) */}
         <clipPath id="b3-heart" clipPathUnits="objectBoundingBox">
-          <path d="M0.5 0.88 C0.08 0.58,-0.06 0.30,0.14 0.14 C0.30-0.01,0.50 0.09,0.50 0.26 C0.50 0.09,0.70-0.01,0.86 0.14 C1.06 0.30,0.92 0.58,0.50 0.88 Z" />
+          <path d="M0.5 0.86 C0.04 0.56,-0.10 0.26,0.13 0.11 C0.29-0.03,0.50 0.09,0.50 0.28 C0.50 0.09,0.71-0.03,0.87 0.11 C1.10 0.26,0.96 0.56,0.50 0.86 Z" />
         </clipPath>
       </defs>
     </svg>
@@ -414,33 +435,40 @@ const PHOTO3_BLOBS: P3Config[] = [
   },
 ];
 
+// drop-shadow follows the clip-path contour; box-shadow does not
+const CLOUD_SHADOW = "drop-shadow(0 6px 14px rgba(0,0,0,0.22))";
+const HEART_SHADOW = "drop-shadow(0 5px 12px rgba(0,0,0,0.20))";
+
 const PHOTO3_CLOUDS: P3Config[] = [
   {
-    style: { width: "52%", height: "46%", top: "5%",   left:  "1%", clipPath: "url(#b3-cloud-1)", transform: "rotate(-2deg)", boxShadow: "0 6px 22px rgba(0,0,0,0.18)" },
-    sizes: "230px",
+    // landscape container — clouds are wider than tall
+    style: { width: "54%", height: "46%", top: "5%", left: "1%", clipPath: "url(#b3-cloud-1)", transform: "rotate(-3deg)", filter: CLOUD_SHADOW },
+    sizes: "240px",
   },
   {
-    style: { width: "48%", height: "44%", top: "7%",   right: "1%", clipPath: "url(#b3-cloud-2)", transform: "rotate(2deg)",  boxShadow: "0 6px 20px rgba(0,0,0,0.16)" },
-    sizes: "215px",
+    style: { width: "50%", height: "44%", top: "8%", right: "1%", clipPath: "url(#b3-cloud-2)", transform: "rotate(2deg)",  filter: CLOUD_SHADOW },
+    sizes: "225px",
   },
   {
-    style: { width: "64%", height: "48%", bottom: "4%", left: "18%", clipPath: "url(#b3-cloud-3)", transform: "rotate(-1deg)", boxShadow: "0 8px 26px rgba(0,0,0,0.18)" },
-    sizes: "285px",
+    // 4-bump cloud — wider, for the bottom photo
+    style: { width: "68%", height: "46%", bottom: "5%", left: "16%", clipPath: "url(#b3-cloud-3)", transform: "rotate(-1deg)", filter: CLOUD_SHADOW },
+    sizes: "300px",
   },
 ];
 
 const PHOTO3_HEARTS: P3Config[] = [
   {
-    style: { width: "46%", height: "52%", top: "3%",   left:  "3%", clipPath: "url(#b3-heart)", transform: "rotate(-7deg)", boxShadow: "0 6px 24px rgba(0,0,0,0.18)" },
-    sizes: "210px",
+    // roughly square so the heart isn't too elongated
+    style: { width: "50%", height: "50%", top: "2%", left: "2%", clipPath: "url(#b3-heart)", transform: "rotate(-8deg)", filter: HEART_SHADOW },
+    sizes: "225px",
   },
   {
-    style: { width: "44%", height: "50%", top: "4%",   right: "3%", clipPath: "url(#b3-heart)", transform: "rotate(6deg)",  boxShadow: "0 6px 22px rgba(0,0,0,0.16)" },
-    sizes: "200px",
+    style: { width: "48%", height: "48%", top: "4%", right: "2%", clipPath: "url(#b3-heart)", transform: "rotate(7deg)",  filter: HEART_SHADOW },
+    sizes: "215px",
   },
   {
-    style: { width: "54%", height: "60%", bottom: "2%", left: "23%", clipPath: "url(#b3-heart)", transform: "rotate(-3deg)", boxShadow: "0 8px 28px rgba(0,0,0,0.20)" },
-    sizes: "245px",
+    style: { width: "60%", height: "60%", bottom: "2%", left: "20%", clipPath: "url(#b3-heart)", transform: "rotate(-3deg)", filter: HEART_SHADOW },
+    sizes: "270px",
   },
 ];
 
