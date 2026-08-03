@@ -34,38 +34,47 @@ const QUOTES = [
 type DecoType = "hearts" | "rings" | "floral" | "diamond";
 const DECO_CYCLE: DecoType[] = ["hearts", "rings", "floral", "diamond"];
 
+type ShapeSet = "blobs" | "clouds" | "hearts";
+
 type BookPage3 =
   | { kind: "cover" }
-  | { kind: "photos";  photos: Photo[]; photoStart: number }   // 1–2 photos, rectangular
-  | { kind: "photos3"; photos: Photo[]; photoStart: number }   // 3 photos, cloud shapes
+  | { kind: "photos";  photos: Photo[]; photoStart: number }
+  | { kind: "photos3"; photos: Photo[]; photoStart: number; shapeSet: ShapeSet }
   | { kind: "deco"; decoType: DecoType; quote: string }
   | { kind: "end" };
 
-// Cycle: how many photos go on each successive page
-const PAGE_PATTERN = [2, 2, 3, 2, 3];
+// Cycle: photos per page, then which shape set for 3-photo pages
+const PAGE_PATTERN  = [2, 2, 3, 2, 3];
+const SHAPE_SETS: ShapeSet[] = ["blobs", "clouds", "hearts"];
 
 function buildPages(chapters: Chapter[]): BookPage3[] {
   const allPhotos = chapters.flatMap((ch) => ch.photos);
   const pages: BookPage3[] = [{ kind: "cover" }];
-  let i         = 0;
-  let pageNum   = 0;
-  let decoIndex = 0;
+  let i          = 0;
+  let pageNum    = 0;
+  let decoIndex  = 0;
+  let shape3Idx  = 0;
 
   while (i < allPhotos.length) {
-    const target = PAGE_PATTERN[pageNum % PAGE_PATTERN.length];
-    const slice  = allPhotos.slice(i, i + target);
+    const target     = PAGE_PATTERN[pageNum % PAGE_PATTERN.length];
+    const slice      = allPhotos.slice(i, i + target);
     const photoStart = i;
 
     if (slice.length === 3) {
-      pages.push({ kind: "photos3", photos: slice, photoStart });
+      pages.push({
+        kind:     "photos3",
+        photos:   slice,
+        photoStart,
+        shapeSet: SHAPE_SETS[shape3Idx % SHAPE_SETS.length],
+      });
+      shape3Idx++;
     } else {
-      pages.push({ kind: "photos",  photos: slice, photoStart });
+      pages.push({ kind: "photos", photos: slice, photoStart });
     }
 
     i += slice.length;
     pageNum++;
 
-    // After every 4 photo-pages insert a decorative page
     if (pageNum % 4 === 0 && i < allPhotos.length) {
       pages.push({
         kind:     "deco",
@@ -347,36 +356,93 @@ function PhotosPage({ page, onPhotoClick }: {
 
 // ── 3-photo scrapbook page — organic/cloud-shaped clips ──────────────────────
 
-// Three shapes: top-left blob, top-right blob, bottom-center oval
-const PHOTO3 = [
+// ── SVG clip-path definitions (rendered once in BookTheme3) ──────────────────
+// cloud-1/2/3: overlapping ellipses → bumpy cloud silhouette
+// heart:        classic heart curve in objectBoundingBox coords
+
+function ClipDefs() {
+  return (
+    <svg width="0" height="0" style={{ position: "absolute", overflow: "hidden" }} aria-hidden>
+      <defs>
+        {/* Cloud for top-left photo (3 bumps) */}
+        <clipPath id="b3-cloud-1" clipPathUnits="objectBoundingBox">
+          <ellipse cx="0.28" cy="0.50" rx="0.24" ry="0.22" />
+          <ellipse cx="0.52" cy="0.34" rx="0.28" ry="0.26" />
+          <ellipse cx="0.74" cy="0.48" rx="0.22" ry="0.21" />
+          <rect    x="0.05"  y="0.48" width="0.90" height="0.38" rx="0.04" />
+        </clipPath>
+        {/* Cloud for top-right photo (3 bumps, shifted) */}
+        <clipPath id="b3-cloud-2" clipPathUnits="objectBoundingBox">
+          <ellipse cx="0.26" cy="0.52" rx="0.22" ry="0.22" />
+          <ellipse cx="0.50" cy="0.36" rx="0.27" ry="0.26" />
+          <ellipse cx="0.76" cy="0.50" rx="0.24" ry="0.22" />
+          <rect    x="0.05"  y="0.50" width="0.90" height="0.36" rx="0.04" />
+        </clipPath>
+        {/* Cloud for bottom photo (4 bumps — wider) */}
+        <clipPath id="b3-cloud-3" clipPathUnits="objectBoundingBox">
+          <ellipse cx="0.18" cy="0.54" rx="0.20" ry="0.20" />
+          <ellipse cx="0.40" cy="0.38" rx="0.23" ry="0.23" />
+          <ellipse cx="0.62" cy="0.38" rx="0.23" ry="0.23" />
+          <ellipse cx="0.82" cy="0.52" rx="0.20" ry="0.20" />
+          <rect    x="0.04"  y="0.52" width="0.92" height="0.35" rx="0.04" />
+        </clipPath>
+        {/* Heart shape */}
+        <clipPath id="b3-heart" clipPathUnits="objectBoundingBox">
+          <path d="M0.5 0.88 C0.08 0.58,-0.06 0.30,0.14 0.14 C0.30-0.01,0.50 0.09,0.50 0.26 C0.50 0.09,0.70-0.01,0.86 0.14 C1.06 0.30,0.92 0.58,0.50 0.88 Z" />
+        </clipPath>
+      </defs>
+    </svg>
+  );
+}
+
+// ── Shape config tables ───────────────────────────────────────────────────────
+
+interface P3Config { style: React.CSSProperties; sizes: string; }
+
+const PHOTO3_BLOBS: P3Config[] = [
   {
-    style: {
-      width: "50%", height: "46%", top: "6%", left: "2%",
-      borderRadius: "42% 58% 30% 70% / 56% 36% 64% 44%",
-      transform: "rotate(-6deg)",
-      boxShadow: "0 6px 22px rgba(0,0,0,0.20)",
-    },
+    style: { width: "50%", height: "46%", top: "6%",   left:  "2%", borderRadius: "42% 58% 30% 70% / 56% 36% 64% 44%", transform: "rotate(-6deg)", boxShadow: "0 6px 22px rgba(0,0,0,0.20)" },
     sizes: "220px",
   },
   {
-    style: {
-      width: "47%", height: "42%", top: "9%", right: "2%",
-      borderRadius: "62% 38% 65% 35% / 38% 62% 38% 62%",
-      transform: "rotate(5deg)",
-      boxShadow: "0 6px 20px rgba(0,0,0,0.17)",
-    },
+    style: { width: "47%", height: "42%", top: "9%",   right: "2%", borderRadius: "62% 38% 65% 35% / 38% 62% 38% 62%", transform: "rotate(5deg)",  boxShadow: "0 6px 20px rgba(0,0,0,0.17)" },
     sizes: "210px",
   },
   {
-    style: {
-      width: "60%", height: "50%", bottom: "4%", left: "20%",
-      borderRadius: "50% 50% 48% 52% / 46% 46% 54% 54%",
-      transform: "rotate(-2deg)",
-      boxShadow: "0 8px 26px rgba(0,0,0,0.20)",
-    },
+    style: { width: "60%", height: "50%", bottom: "4%", left: "20%", borderRadius: "50% 50% 48% 52% / 46% 46% 54% 54%", transform: "rotate(-2deg)", boxShadow: "0 8px 26px rgba(0,0,0,0.20)" },
     sizes: "268px",
   },
-] as const;
+];
+
+const PHOTO3_CLOUDS: P3Config[] = [
+  {
+    style: { width: "52%", height: "46%", top: "5%",   left:  "1%", clipPath: "url(#b3-cloud-1)", transform: "rotate(-2deg)", boxShadow: "0 6px 22px rgba(0,0,0,0.18)" },
+    sizes: "230px",
+  },
+  {
+    style: { width: "48%", height: "44%", top: "7%",   right: "1%", clipPath: "url(#b3-cloud-2)", transform: "rotate(2deg)",  boxShadow: "0 6px 20px rgba(0,0,0,0.16)" },
+    sizes: "215px",
+  },
+  {
+    style: { width: "64%", height: "48%", bottom: "4%", left: "18%", clipPath: "url(#b3-cloud-3)", transform: "rotate(-1deg)", boxShadow: "0 8px 26px rgba(0,0,0,0.18)" },
+    sizes: "285px",
+  },
+];
+
+const PHOTO3_HEARTS: P3Config[] = [
+  {
+    style: { width: "46%", height: "52%", top: "3%",   left:  "3%", clipPath: "url(#b3-heart)", transform: "rotate(-7deg)", boxShadow: "0 6px 24px rgba(0,0,0,0.18)" },
+    sizes: "210px",
+  },
+  {
+    style: { width: "44%", height: "50%", top: "4%",   right: "3%", clipPath: "url(#b3-heart)", transform: "rotate(6deg)",  boxShadow: "0 6px 22px rgba(0,0,0,0.16)" },
+    sizes: "200px",
+  },
+  {
+    style: { width: "54%", height: "60%", bottom: "2%", left: "23%", clipPath: "url(#b3-heart)", transform: "rotate(-3deg)", boxShadow: "0 8px 28px rgba(0,0,0,0.20)" },
+    sizes: "245px",
+  },
+];
 
 function Sparkle({ style }: { style: React.CSSProperties }) {
   return (
@@ -392,7 +458,11 @@ function Photos3Page({ page, onPhotoClick }: {
   page: Extract<BookPage3, { kind: "photos3" }>;
   onPhotoClick: (i: number) => void;
 }) {
-  const { photos, photoStart } = page;
+  const { photos, photoStart, shapeSet } = page;
+  const configs = shapeSet === "clouds" ? PHOTO3_CLOUDS
+                : shapeSet === "hearts" ? PHOTO3_HEARTS
+                : PHOTO3_BLOBS;
+
   return (
     <div
       className="w-full h-full relative overflow-hidden"
@@ -416,7 +486,7 @@ function Photos3Page({ page, onPhotoClick }: {
           onClick={() => onPhotoClick(photoStart + idx)}
           aria-label={photo.caption ?? "Zobrazit foto"}
           className="absolute overflow-hidden focus:outline-none group"
-          style={{ ...PHOTO3[idx].style }}
+          style={configs[idx].style}
         >
           <Image
             src={photo.src}
@@ -424,26 +494,21 @@ function Photos3Page({ page, onPhotoClick }: {
             fill
             className="object-cover transition-transform duration-700 group-hover:scale-[1.06]"
             style={{ objectPosition: photo.objectPosition ?? "center" }}
-            sizes={PHOTO3[idx].sizes}
+            sizes={configs[idx].sizes}
           />
         </button>
       ))}
 
-      {/* Decorative hearts in gaps between photos */}
-      <div className="absolute pointer-events-none" style={{ top: "52%", left: "7%", transform: "rotate(-12deg)" }}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill={ROSE} opacity="0.32"><path d={HEART} /></svg>
+      {/* Small hearts in gaps */}
+      <div className="absolute pointer-events-none" style={{ top: "52%", left: "6%",  transform: "rotate(-12deg)" }}>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill={ROSE} opacity="0.30"><path d={HEART} /></svg>
       </div>
-      <div className="absolute pointer-events-none" style={{ top: "55%", right: "7%", transform: "rotate(10deg)" }}>
-        <svg viewBox="0 0 24 24" width="14" height="14" fill={ROSE} opacity="0.28"><path d={HEART} /></svg>
+      <div className="absolute pointer-events-none" style={{ top: "55%", right: "6%", transform: "rotate(10deg)" }}>
+        <svg viewBox="0 0 24 24" width="13" height="13" fill={ROSE} opacity="0.26"><path d={HEART} /></svg>
       </div>
-      <div className="absolute pointer-events-none" style={{ top: "3%", left: "53%", transform: "rotate(18deg)" }}>
-        <svg viewBox="0 0 24 24" width="11" height="11" fill={ROSE} opacity="0.22"><path d={HEART} /></svg>
-      </div>
-
-      {/* Sparkles */}
-      <Sparkle style={{ top: "2%", left: "50%", transform: "rotate(20deg)" }} />
-      <Sparkle style={{ bottom: "54%", left: "2%", transform: "rotate(-8deg)" }} />
-      <Sparkle style={{ bottom: "3%", right: "3%", transform: "rotate(12deg)" }} />
+      <Sparkle style={{ top: "2%",    left:  "51%", transform: "rotate(20deg)"  }} />
+      <Sparkle style={{ bottom: "54%", left:  "2%", transform: "rotate(-8deg)"  }} />
+      <Sparkle style={{ bottom: "3%", right:  "3%", transform: "rotate(12deg)"  }} />
     </div>
   );
 }
@@ -599,6 +664,9 @@ export function BookTheme3({ chapters }: Props) {
   return (
     <div className="min-h-screen flex flex-col"
       style={{ backgroundColor: "#e4d9cc", fontFamily: "var(--font-lato)" }}>
+
+      {/* SVG clip-path defs — cloud and heart masks used by Photos3Page */}
+      <ClipDefs />
 
       {/* NAV */}
       <nav className="fixed top-0 inset-x-0 z-50 backdrop-blur-sm"
