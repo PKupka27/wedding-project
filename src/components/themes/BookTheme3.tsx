@@ -36,20 +36,24 @@ const DECO_CYCLE: DecoType[] = ["hearts", "rings", "floral", "diamond"];
 
 type BookPage3 =
   | { kind: "cover" }
-  | { kind: "photo"; photo: Photo; photoIndex: number }
+  | { kind: "photos"; photos: Photo[]; photoStart: number }
   | { kind: "deco"; decoType: DecoType; quote: string }
   | { kind: "end" };
 
 function buildPages(chapters: Chapter[]): BookPage3[] {
   const allPhotos = chapters.flatMap((ch) => ch.photos);
   const pages: BookPage3[] = [{ kind: "cover" }];
-  let photoIndex = 0;
+  let photoStart = 0;
   let decoIndex  = 0;
+  let pageCount  = 0;
 
-  for (let i = 0; i < allPhotos.length; i++) {
-    pages.push({ kind: "photo", photo: allPhotos[i], photoIndex: photoIndex++ });
-    // After every 4 photos insert a decorative page
-    if ((i + 1) % 4 === 0 && i < allPhotos.length - 1) {
+  for (let i = 0; i < allPhotos.length; i += 2) {
+    const slice = allPhotos.slice(i, i + 2);
+    pages.push({ kind: "photos", photos: slice, photoStart });
+    photoStart += slice.length;
+    pageCount++;
+    // After every 4 photo-pages (= 8 photos), insert a decorative page
+    if (pageCount % 4 === 0 && i + 2 < allPhotos.length) {
       pages.push({
         kind:     "deco",
         decoType: DECO_CYCLE[decoIndex % DECO_CYCLE.length],
@@ -260,11 +264,38 @@ function CoverPage() {
   );
 }
 
-function PhotoPage({ page, onPhotoClick }: {
-  page: Extract<BookPage3, { kind: "photo" }>;
+function PhotoCell({ photo, globalIdx, onPhotoClick }: {
+  photo: Photo; globalIdx: number; onPhotoClick: (i: number) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="relative w-full h-full overflow-hidden group focus:outline-none"
+      onClick={() => onPhotoClick(globalIdx)}
+      aria-label={photo.caption ?? "Zobrazit foto"}
+      style={{ boxShadow: "0 3px 18px rgba(0,0,0,0.12)" }}
+    >
+      <Image
+        src={photo.src}
+        alt={photo.caption ?? "Wedding photo"}
+        fill
+        className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+        style={{ objectPosition: photo.objectPosition ?? "center" }}
+        sizes="350px"
+      />
+      <div className="absolute inset-0 pointer-events-none"
+        style={{ boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.15)" }} />
+    </button>
+  );
+}
+
+function PhotosPage({ page, onPhotoClick }: {
+  page: Extract<BookPage3, { kind: "photos" }>;
   onPhotoClick: (i: number) => void;
 }) {
-  const { photo, photoIndex } = page;
+  const { photos, photoStart } = page;
+  const single = photos.length === 1;
+
   return (
     <div className="w-full h-full flex flex-col relative"
       style={{ backgroundColor: PAGE_BG }}>
@@ -273,42 +304,30 @@ function PhotoPage({ page, onPhotoClick }: {
       <div className="absolute top-3    right-3 z-10"><CornerOrn pos="tr" /></div>
       <div className="absolute bottom-3 left-3  z-10"><CornerOrn pos="bl" /></div>
       <div className="absolute bottom-3 right-3 z-10"><CornerOrn pos="br" /></div>
-      {/* Outer frame */}
       <div className="absolute inset-3 pointer-events-none" style={{ border: `1px solid ${FRAME}50` }} />
 
-      {/* Photo */}
-      <div className="flex-1 p-7 pb-3 min-h-0">
-        <button
-          type="button"
-          className="relative w-full h-full overflow-hidden group focus:outline-none"
-          onClick={() => onPhotoClick(photoIndex)}
-          aria-label={photo.caption ?? "Zobrazit foto"}
-          style={{ boxShadow: "0 4px 24px rgba(0,0,0,0.13)" }}
-        >
-          <Image
-            src={photo.src}
-            alt={photo.caption ?? "Wedding photo"}
-            fill
-            className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-            style={{ objectPosition: photo.objectPosition ?? "center" }}
-            sizes="350px"
-          />
-          <div className="absolute inset-0 pointer-events-none"
-            style={{ boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.18)" }} />
-        </button>
-      </div>
+      {single ? (
+        /* Single photo — centred with more breathing room */
+        <div className="flex-1 p-7 min-h-0">
+          <PhotoCell photo={photos[0]} globalIdx={photoStart} onPhotoClick={onPhotoClick} />
+        </div>
+      ) : (
+        /* Two photos stacked with ornament divider */
+        <>
+          <div className="flex-1 px-6 pt-6 pb-1.5 min-h-0">
+            <PhotoCell photo={photos[0]} globalIdx={photoStart} onPhotoClick={onPhotoClick} />
+          </div>
 
-      {/* Caption / heart divider */}
-      <div className="h-11 flex flex-col items-center justify-center px-8">
-        {photo.caption ? (
-          <p className="text-[10px] italic text-center leading-relaxed"
-            style={{ color: TEXT, opacity: 0.48, fontFamily: "var(--font-cormorant)" }}>
-            {photo.caption}
-          </p>
-        ) : (
-          <HeartDivider />
-        )}
-      </div>
+          {/* Ornament divider between photos */}
+          <div className="flex-shrink-0 flex items-center px-8 py-1">
+            <HeartDivider />
+          </div>
+
+          <div className="flex-1 px-6 pt-1.5 pb-6 min-h-0">
+            <PhotoCell photo={photos[1]} globalIdx={photoStart + 1} onPhotoClick={onPhotoClick} />
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -403,7 +422,7 @@ function PageView3({
   switch (page.kind) {
     case "cover": return <CoverPage />;
     case "end":   return <EndPage />;
-    case "photo": return <PhotoPage page={page} onPhotoClick={onPhotoClick} />;
+    case "photos": return <PhotosPage page={page} onPhotoClick={onPhotoClick} />;
     case "deco":  return <DecoPage page={page} />;
   }
 }
