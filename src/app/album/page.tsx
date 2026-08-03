@@ -6,6 +6,7 @@ import { ModernTheme }       from "@/components/themes/ModernTheme";
 import { RomanticTheme }     from "@/components/themes/RomanticTheme";
 import { BookTheme }         from "@/components/themes/BookTheme";
 import { BookTheme2 }        from "@/components/themes/BookTheme2";
+import { BookTheme3 }        from "@/components/themes/BookTheme3";
 import { TimelineTheme }     from "@/components/themes/TimelineTheme";
 import { TimelineTheme2 }    from "@/components/themes/TimelineTheme2";
 import { TimelineTheme3 }    from "@/components/themes/TimelineTheme3";
@@ -33,6 +34,7 @@ export default async function AlbumPage({ searchParams }: Props) {
     case "romanticke":  theme = <RomanticTheme   chapters={chapters} />; break;
     case "kniha":       theme = <BookTheme       chapters={chapters} />; break;
     case "kniha-2":     theme = <BookTheme2      chapters={chapters} />; break;
+    case "kniha-3":     theme = <BookTheme3      chapters={chapters} />; break;
     case "casova-osa":  theme = <TimelineTheme   chapters={timelineChapters} />; break;
     case "casova-osa-2": theme = <TimelineTheme2 chapters={timelineChapters} />; break;
     case "casova-osa-3": theme = <TimelineTheme3 chapters={timelineChapters} />; break;

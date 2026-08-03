@@ -11,6 +11,7 @@ const ALL_THEMES = [
   { id: "romanticke",  label: "Romantické" },
   { id: "kniha",       label: "Kniha" },
   { id: "kniha-2",     label: "Kniha 2" },
+  { id: "kniha-3",     label: "Kniha 3" },
   { id: "casova-osa",  label: "Časová osa" },
   { id: "casova-osa-2", label: "Časová osa 2" },
   { id: "casova-osa-3", label: "Časová osa 3" },
