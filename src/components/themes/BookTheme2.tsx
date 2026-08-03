@@ -6,7 +6,7 @@
  * gold accents throughout. Clearly different from Kniha 1's clean cream pages.
  */
 
-import { useState, useMemo, useCallback, useRef } from "react";
+import { useState, useMemo, useCallback, useRef, Fragment } from "react";
 import { Chapter, Photo, weddingInfo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
@@ -21,7 +21,7 @@ type Props = { chapters: Chapter[] };
 const PAGE_BG   = "#1c1810";  // dark warm brown — like a velvet/leather album page
 const GOLD      = "#c9a84c";  // warm gold
 const BOOK_DARK = "#120e08";  // near-black mahogany for shell
-const MAT_GAP   = 4;          // px between photos — dark mat shows through
+const DECO      = 18;         // px — ornamental gold separator between photos
 
 type BookPage =
   | { kind: "cover" }
@@ -66,11 +66,34 @@ function PhotoCorners() {
   );
 }
 
-// ── Ornamental divider between photo rows ─────────────────────────────────────
-function RowDivider() {
+// ── Ornamental horizontal divider (between photo rows) ───────────────────────
+function HSep() {
   return (
-    <div className="flex items-center justify-center flex-shrink-0" style={{ height: MAT_GAP, backgroundColor: PAGE_BG }}>
-      {/* Just a dark mat gap — color alone is enough for visual separation */}
+    <div
+      className="flex-shrink-0 flex items-center"
+      style={{ height: DECO, backgroundColor: PAGE_BG }}
+    >
+      <div className="flex-1 h-px" style={{ backgroundColor: `${GOLD}30` }} />
+      <svg viewBox="0 0 10 10" width="9" height="9" style={{ flexShrink: 0, margin: "0 5px" }}>
+        <polygon points="5,0 10,5 5,10 0,5" fill={GOLD} opacity="0.55" />
+      </svg>
+      <div className="flex-1 h-px" style={{ backgroundColor: `${GOLD}30` }} />
+    </div>
+  );
+}
+
+// ── Ornamental vertical divider (between side-by-side photos) ─────────────────
+function VSep() {
+  return (
+    <div
+      className="flex-shrink-0 flex flex-col items-center"
+      style={{ width: DECO, backgroundColor: PAGE_BG }}
+    >
+      <div className="flex-1 w-px" style={{ backgroundColor: `${GOLD}30` }} />
+      <svg viewBox="0 0 10 10" width="9" height="9" style={{ flexShrink: 0, margin: "5px 0" }}>
+        <polygon points="5,0 10,5 5,10 0,5" fill={GOLD} opacity="0.55" />
+      </svg>
+      <div className="flex-1 w-px" style={{ backgroundColor: `${GOLD}30` }} />
     </div>
   );
 }
@@ -125,7 +148,6 @@ function PhotoGrid({ photos, photoStart, onPhotoClick }: {
           className={editor ? "" : "object-cover group-hover:scale-105 transition-transform duration-500"}
         />
         {!editor && <PhotoCorners />}
-        {/* Subtle gold vignette on hover */}
         {!editor && (
           <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
             style={{ boxShadow: `inset 0 0 0 1px ${GOLD}40` }} />
@@ -134,19 +156,21 @@ function PhotoGrid({ photos, photoStart, onPhotoClick }: {
     );
   }
 
-  const gap = MAT_GAP;
-
   if (n >= 5) {
     return (
-      <div className="flex flex-col w-full h-full min-h-0" style={{ gap, backgroundColor: PAGE_BG }}>
-        <div className="flex flex-[3] min-h-0" style={{ gap }}>
-          <Cell photo={photos[0]} globalIdx={photoStart}     className="relative flex-[3] min-w-0" sizes="200px" />
-          <Cell photo={photos[1]} globalIdx={photoStart + 1} className="relative flex-[2] min-w-0" sizes="150px" />
+      <div className="flex flex-col w-full h-full min-h-0" style={{ backgroundColor: PAGE_BG }}>
+        <div className="flex flex-[3] min-h-0">
+          <Cell photo={photos[0]} globalIdx={photoStart}     className="flex-[3] min-w-0 h-full" sizes="200px" />
+          <VSep />
+          <Cell photo={photos[1]} globalIdx={photoStart + 1} className="flex-[2] min-w-0 h-full" sizes="150px" />
         </div>
-        <div className="flex flex-[2] min-h-0" style={{ gap }}>
-          {photos.slice(2, 5).map((p, i) => (
-            <Cell key={p.id} photo={p} globalIdx={photoStart + 2 + i} className="relative flex-1 min-w-0" sizes="120px" />
-          ))}
+        <HSep />
+        <div className="flex flex-[2] min-h-0">
+          <Cell photo={photos[2]} globalIdx={photoStart + 2} className="flex-1 min-w-0 h-full" sizes="120px" />
+          <VSep />
+          <Cell photo={photos[3]} globalIdx={photoStart + 3} className="flex-1 min-w-0 h-full" sizes="120px" />
+          <VSep />
+          <Cell photo={photos[4]} globalIdx={photoStart + 4} className="flex-1 min-w-0 h-full" sizes="120px" />
         </div>
       </div>
     );
@@ -154,23 +178,30 @@ function PhotoGrid({ photos, photoStart, onPhotoClick }: {
 
   if (n === 4) {
     return (
-      <div className="flex flex-col w-full h-full min-h-0" style={{ gap, backgroundColor: PAGE_BG }}>
-        <div className="flex flex-[3] min-h-0" style={{ gap }}>
-          <Cell photo={photos[0]} globalIdx={photoStart}     className="relative flex-[2] min-w-0" sizes="180px" />
-          <div className="flex flex-col flex-[1]" style={{ gap }}>
-            <Cell photo={photos[1]} globalIdx={photoStart + 1} className="relative flex-1" sizes="100px" />
-            <Cell photo={photos[2]} globalIdx={photoStart + 2} className="relative flex-1" sizes="100px" />
+      <div className="flex flex-col w-full h-full min-h-0" style={{ backgroundColor: PAGE_BG }}>
+        <div className="flex flex-[3] min-h-0">
+          <Cell photo={photos[0]} globalIdx={photoStart} className="flex-[2] min-w-0 h-full" sizes="180px" />
+          <VSep />
+          <div className="flex flex-col flex-1 min-w-0 h-full">
+            <Cell photo={photos[1]} globalIdx={photoStart + 1} className="flex-1 min-h-0 w-full" sizes="100px" />
+            <HSep />
+            <Cell photo={photos[2]} globalIdx={photoStart + 2} className="flex-1 min-h-0 w-full" sizes="100px" />
           </div>
         </div>
-        <Cell photo={photos[3]} globalIdx={photoStart + 3} className="relative flex-[2] min-h-0" sizes="280px" />
+        <HSep />
+        <Cell photo={photos[3]} globalIdx={photoStart + 3} className="flex-[2] min-h-0 w-full" sizes="280px" />
       </div>
     );
   }
 
+  // n <= 3
   return (
-    <div className="flex w-full h-full min-h-0" style={{ gap, backgroundColor: PAGE_BG }}>
+    <div className="flex w-full h-full min-h-0" style={{ backgroundColor: PAGE_BG }}>
       {photos.map((p, i) => (
-        <Cell key={p.id} photo={p} globalIdx={photoStart + i} className="relative flex-1 min-h-0" sizes="200px" />
+        <Fragment key={p.id}>
+          {i > 0 && <VSep />}
+          <Cell photo={p} globalIdx={photoStart + i} className="flex-1 min-h-0" sizes="200px" />
+        </Fragment>
       ))}
     </div>
   );
