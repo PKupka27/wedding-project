@@ -36,24 +36,37 @@ const DECO_CYCLE: DecoType[] = ["hearts", "rings", "floral", "diamond"];
 
 type BookPage3 =
   | { kind: "cover" }
-  | { kind: "photos"; photos: Photo[]; photoStart: number }
+  | { kind: "photos";  photos: Photo[]; photoStart: number }   // 1–2 photos, rectangular
+  | { kind: "photos3"; photos: Photo[]; photoStart: number }   // 3 photos, cloud shapes
   | { kind: "deco"; decoType: DecoType; quote: string }
   | { kind: "end" };
+
+// Cycle: how many photos go on each successive page
+const PAGE_PATTERN = [2, 2, 3, 2, 3];
 
 function buildPages(chapters: Chapter[]): BookPage3[] {
   const allPhotos = chapters.flatMap((ch) => ch.photos);
   const pages: BookPage3[] = [{ kind: "cover" }];
-  let photoStart = 0;
-  let decoIndex  = 0;
-  let pageCount  = 0;
+  let i         = 0;
+  let pageNum   = 0;
+  let decoIndex = 0;
 
-  for (let i = 0; i < allPhotos.length; i += 2) {
-    const slice = allPhotos.slice(i, i + 2);
-    pages.push({ kind: "photos", photos: slice, photoStart });
-    photoStart += slice.length;
-    pageCount++;
-    // After every 4 photo-pages (= 8 photos), insert a decorative page
-    if (pageCount % 4 === 0 && i + 2 < allPhotos.length) {
+  while (i < allPhotos.length) {
+    const target = PAGE_PATTERN[pageNum % PAGE_PATTERN.length];
+    const slice  = allPhotos.slice(i, i + target);
+    const photoStart = i;
+
+    if (slice.length === 3) {
+      pages.push({ kind: "photos3", photos: slice, photoStart });
+    } else {
+      pages.push({ kind: "photos",  photos: slice, photoStart });
+    }
+
+    i += slice.length;
+    pageNum++;
+
+    // After every 4 photo-pages insert a decorative page
+    if (pageNum % 4 === 0 && i < allPhotos.length) {
       pages.push({
         kind:     "deco",
         decoType: DECO_CYCLE[decoIndex % DECO_CYCLE.length],
@@ -332,6 +345,109 @@ function PhotosPage({ page, onPhotoClick }: {
   );
 }
 
+// ── 3-photo scrapbook page — organic/cloud-shaped clips ──────────────────────
+
+// Three shapes: top-left blob, top-right blob, bottom-center oval
+const PHOTO3 = [
+  {
+    style: {
+      width: "50%", height: "46%", top: "6%", left: "2%",
+      borderRadius: "42% 58% 30% 70% / 56% 36% 64% 44%",
+      transform: "rotate(-6deg)",
+      boxShadow: "0 6px 22px rgba(0,0,0,0.20)",
+    },
+    sizes: "220px",
+  },
+  {
+    style: {
+      width: "47%", height: "42%", top: "9%", right: "2%",
+      borderRadius: "62% 38% 65% 35% / 38% 62% 38% 62%",
+      transform: "rotate(5deg)",
+      boxShadow: "0 6px 20px rgba(0,0,0,0.17)",
+    },
+    sizes: "210px",
+  },
+  {
+    style: {
+      width: "60%", height: "50%", bottom: "4%", left: "20%",
+      borderRadius: "50% 50% 48% 52% / 46% 46% 54% 54%",
+      transform: "rotate(-2deg)",
+      boxShadow: "0 8px 26px rgba(0,0,0,0.20)",
+    },
+    sizes: "268px",
+  },
+] as const;
+
+function Sparkle({ style }: { style: React.CSSProperties }) {
+  return (
+    <div className="absolute pointer-events-none" style={style}>
+      <svg viewBox="0 0 20 20" width="11" height="11" fill={GOLD} opacity="0.45">
+        <path d="M10 0 L11.8 8.2 L20 10 L11.8 11.8 L10 20 L8.2 11.8 L0 10 L8.2 8.2 Z" />
+      </svg>
+    </div>
+  );
+}
+
+function Photos3Page({ page, onPhotoClick }: {
+  page: Extract<BookPage3, { kind: "photos3" }>;
+  onPhotoClick: (i: number) => void;
+}) {
+  const { photos, photoStart } = page;
+  return (
+    <div
+      className="w-full h-full relative overflow-hidden"
+      style={{
+        backgroundColor: PAGE_BG,
+        backgroundImage: `radial-gradient(circle, ${ROSE}16 1.2px, transparent 1.2px)`,
+        backgroundSize: "20px 20px",
+      }}
+    >
+      {/* Corner ornaments */}
+      <div className="absolute top-3    left-3  z-20"><CornerOrn pos="tl" /></div>
+      <div className="absolute top-3    right-3 z-20"><CornerOrn pos="tr" /></div>
+      <div className="absolute bottom-3 left-3  z-20"><CornerOrn pos="bl" /></div>
+      <div className="absolute bottom-3 right-3 z-20"><CornerOrn pos="br" /></div>
+
+      {/* Photos */}
+      {photos.map((photo, idx) => (
+        <button
+          key={photo.id}
+          type="button"
+          onClick={() => onPhotoClick(photoStart + idx)}
+          aria-label={photo.caption ?? "Zobrazit foto"}
+          className="absolute overflow-hidden focus:outline-none group"
+          style={{ ...PHOTO3[idx].style }}
+        >
+          <Image
+            src={photo.src}
+            alt={photo.caption ?? "Wedding photo"}
+            fill
+            className="object-cover transition-transform duration-700 group-hover:scale-[1.06]"
+            style={{ objectPosition: photo.objectPosition ?? "center" }}
+            sizes={PHOTO3[idx].sizes}
+          />
+        </button>
+      ))}
+
+      {/* Decorative hearts in gaps between photos */}
+      <div className="absolute pointer-events-none" style={{ top: "52%", left: "7%", transform: "rotate(-12deg)" }}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill={ROSE} opacity="0.32"><path d={HEART} /></svg>
+      </div>
+      <div className="absolute pointer-events-none" style={{ top: "55%", right: "7%", transform: "rotate(10deg)" }}>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill={ROSE} opacity="0.28"><path d={HEART} /></svg>
+      </div>
+      <div className="absolute pointer-events-none" style={{ top: "3%", left: "53%", transform: "rotate(18deg)" }}>
+        <svg viewBox="0 0 24 24" width="11" height="11" fill={ROSE} opacity="0.22"><path d={HEART} /></svg>
+      </div>
+
+      {/* Sparkles */}
+      <Sparkle style={{ top: "2%", left: "50%", transform: "rotate(20deg)" }} />
+      <Sparkle style={{ bottom: "54%", left: "2%", transform: "rotate(-8deg)" }} />
+      <Sparkle style={{ bottom: "3%", right: "3%", transform: "rotate(12deg)" }} />
+    </div>
+  );
+}
+
 function DecoPage({ page }: { page: Extract<BookPage3, { kind: "deco" }> }) {
   const isRose = page.decoType === "floral" || page.decoType === "hearts";
   const accent = isRose ? ROSE : GOLD;
@@ -422,8 +538,9 @@ function PageView3({
   switch (page.kind) {
     case "cover": return <CoverPage />;
     case "end":   return <EndPage />;
-    case "photos": return <PhotosPage page={page} onPhotoClick={onPhotoClick} />;
-    case "deco":  return <DecoPage page={page} />;
+    case "photos":  return <PhotosPage  page={page} onPhotoClick={onPhotoClick} />;
+    case "photos3": return <Photos3Page page={page} onPhotoClick={onPhotoClick} />;
+    case "deco":    return <DecoPage page={page} />;
   }
 }
 
