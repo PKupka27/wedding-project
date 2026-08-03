@@ -365,46 +365,34 @@ function ClipDefs() {
     <svg width="0" height="0" style={{ position: "absolute", overflow: "hidden" }} aria-hidden>
       <defs>
         {/*
-          Clouds: built from overlapping ellipses ONLY — no flat-bottom rectangle.
-          Central large ellipse + bumps top + smaller bumps bottom + side fills.
+          Clouds: wide body ellipse (smooth round bottom) + only TOP bumps.
+          rx > ry compensates for portrait containers so bumps appear circular.
+          No bottom fill ellipses — they caused the "flat cake" look.
         */}
 
-        {/* Cloud 1 — 3 top bumps */}
+        {/* Cloud 1 — 3 bumps, container ~234×267 px (portrait 0.88:1) → rx≈1.14×ry */}
         <clipPath id="b3-cloud-1" clipPathUnits="objectBoundingBox">
-          <ellipse cx="0.50" cy="0.54" rx="0.44" ry="0.34" />   {/* body */}
-          <ellipse cx="0.26" cy="0.40" rx="0.23" ry="0.23" />   {/* top-left bump */}
-          <ellipse cx="0.50" cy="0.25" rx="0.26" ry="0.26" />   {/* top-center bump */}
-          <ellipse cx="0.74" cy="0.40" rx="0.23" ry="0.23" />   {/* top-right bump */}
-          <ellipse cx="0.12" cy="0.57" rx="0.14" ry="0.21" />   {/* left side fill */}
-          <ellipse cx="0.88" cy="0.57" rx="0.14" ry="0.21" />   {/* right side fill */}
-          <ellipse cx="0.33" cy="0.76" rx="0.20" ry="0.17" />   {/* bottom-left bump */}
-          <ellipse cx="0.67" cy="0.76" rx="0.20" ry="0.17" />   {/* bottom-right bump */}
+          <ellipse cx="0.50" cy="0.66" rx="0.46" ry="0.28" />  {/* body — smooth round bottom */}
+          <ellipse cx="0.26" cy="0.44" rx="0.25" ry="0.22" />  {/* left bump */}
+          <ellipse cx="0.50" cy="0.26" rx="0.27" ry="0.24" />  {/* center bump (highest) */}
+          <ellipse cx="0.74" cy="0.44" rx="0.25" ry="0.22" />  {/* right bump */}
         </clipPath>
 
-        {/* Cloud 2 — 3 top bumps, slightly different spread */}
+        {/* Cloud 2 — 3 bumps, slightly offset, container ~215×255 px (portrait 0.84:1) */}
         <clipPath id="b3-cloud-2" clipPathUnits="objectBoundingBox">
-          <ellipse cx="0.50" cy="0.55" rx="0.43" ry="0.33" />
-          <ellipse cx="0.24" cy="0.39" rx="0.22" ry="0.22" />
-          <ellipse cx="0.50" cy="0.23" rx="0.25" ry="0.25" />
-          <ellipse cx="0.76" cy="0.39" rx="0.22" ry="0.22" />
-          <ellipse cx="0.11" cy="0.58" rx="0.13" ry="0.22" />
-          <ellipse cx="0.89" cy="0.58" rx="0.13" ry="0.22" />
-          <ellipse cx="0.34" cy="0.77" rx="0.19" ry="0.16" />
-          <ellipse cx="0.66" cy="0.77" rx="0.19" ry="0.16" />
+          <ellipse cx="0.50" cy="0.67" rx="0.45" ry="0.28" />
+          <ellipse cx="0.24" cy="0.45" rx="0.24" ry="0.21" />
+          <ellipse cx="0.50" cy="0.27" rx="0.26" ry="0.23" />
+          <ellipse cx="0.76" cy="0.45" rx="0.24" ry="0.21" />
         </clipPath>
 
-        {/* Cloud 3 — 4 top bumps, wider (bottom photo landscape) */}
+        {/* Cloud 3 — 4 bumps, wider container ~294×267 px (near-square 1.10:1) → rx≈0.91×ry */}
         <clipPath id="b3-cloud-3" clipPathUnits="objectBoundingBox">
-          <ellipse cx="0.50" cy="0.55" rx="0.47" ry="0.31" />
-          <ellipse cx="0.18" cy="0.40" rx="0.20" ry="0.20" />
-          <ellipse cx="0.38" cy="0.26" rx="0.22" ry="0.22" />
-          <ellipse cx="0.62" cy="0.26" rx="0.22" ry="0.22" />
-          <ellipse cx="0.82" cy="0.40" rx="0.20" ry="0.20" />
-          <ellipse cx="0.06" cy="0.58" rx="0.12" ry="0.21" />
-          <ellipse cx="0.94" cy="0.58" rx="0.12" ry="0.21" />
-          <ellipse cx="0.28" cy="0.76" rx="0.19" ry="0.16" />
-          <ellipse cx="0.72" cy="0.76" rx="0.19" ry="0.16" />
-          <ellipse cx="0.50" cy="0.80" rx="0.18" ry="0.15" />
+          <ellipse cx="0.50" cy="0.66" rx="0.47" ry="0.28" />
+          <ellipse cx="0.20" cy="0.46" rx="0.20" ry="0.22" />
+          <ellipse cx="0.38" cy="0.28" rx="0.21" ry="0.24" />
+          <ellipse cx="0.62" cy="0.28" rx="0.21" ry="0.24" />
+          <ellipse cx="0.80" cy="0.46" rx="0.20" ry="0.22" />
         </clipPath>
 
         {/* Heart — wider (control points push lobes outward) */}
