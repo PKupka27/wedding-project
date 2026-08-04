@@ -772,9 +772,9 @@ export function BookTheme3({ chapters }: Props) {
               <div className="book-flip-fwd absolute top-0 bottom-0" style={{
                 left: `calc(${halfWidth} + ${SPINE}px)`, width: halfWidth,
                 transformOrigin: "left center", transformStyle: "preserve-3d",
-                zIndex: 10, filter: "drop-shadow(-8px 0 16px rgba(0,0,0,0.18))",
+                zIndex: 10,
               }}>
-                <div className="absolute inset-0" style={{ backfaceVisibility: "hidden" }}>
+                <div className="absolute inset-0" style={{ backfaceVisibility: "hidden", boxShadow: "-8px 0 20px rgba(0,0,0,0.22)" }}>
                   <PageView3 page={rightPage} onPhotoClick={() => {}} />
                 </div>
                 <div className="absolute inset-0" style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}>
@@ -788,9 +788,9 @@ export function BookTheme3({ chapters }: Props) {
               <div className="book-flip-bwd absolute top-0 bottom-0" style={{
                 left: 0, width: halfWidth,
                 transformOrigin: "right center", transformStyle: "preserve-3d",
-                zIndex: 10, filter: "drop-shadow(8px 0 16px rgba(0,0,0,0.18))",
+                zIndex: 10,
               }}>
-                <div className="absolute inset-0" style={{ backfaceVisibility: "hidden" }}>
+                <div className="absolute inset-0" style={{ backfaceVisibility: "hidden", boxShadow: "8px 0 20px rgba(0,0,0,0.22)" }}>
                   <PageView3 page={leftPage} onPhotoClick={() => {}} />
                 </div>
                 <div className="absolute inset-0" style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}>
@@ -830,10 +830,10 @@ export function BookTheme3({ chapters }: Props) {
       </div>
 
       {/* ── MOBILE VIEW ── */}
-      <div className="md:hidden flex-1 flex flex-col pt-16" style={{ touchAction: "none" }}
+      <div className="md:hidden flex flex-col" style={{ touchAction: "none", height: "calc(100vh - 64px)", marginTop: "64px" }}
         onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-        <div className="flex-1 flex flex-col px-4 pb-2">
-          <div className="relative flex-1">
+        <div className="flex-1 min-h-0 flex flex-col px-4 pb-2">
+          <div className="relative flex-1 min-h-0">
             <div className="absolute bottom-0 inset-x-6 pointer-events-none" style={{
               height: "16px",
               background: "radial-gradient(ellipse, rgba(0,0,0,0.28) 0%, transparent 70%)",

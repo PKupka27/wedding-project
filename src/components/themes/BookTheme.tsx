@@ -353,10 +353,10 @@ export function BookTheme({ chapters }: Props) {
                 transformOrigin: "left center",
                 transformStyle: "preserve-3d",
                 zIndex: 10,
-                filter: "drop-shadow(-8px 0 16px rgba(0,0,0,0.35))",
+                // NOTE: no filter here — filter breaks preserve-3d/backfaceVisibility
               }}>
                 {/* Front face: current right page (recto) */}
-                <div className="absolute inset-0" style={{ backfaceVisibility: "hidden" }}>
+                <div className="absolute inset-0" style={{ backfaceVisibility: "hidden", boxShadow: "-8px 0 20px rgba(0,0,0,0.28)" }}>
                   <PageView page={rightPage} pageNumber={spreadIdx * 2} onPhotoClick={() => {}} />
                   <div className="absolute inset-y-0 left-0 w-6 pointer-events-none"
                     style={{ background: "linear-gradient(to right, rgba(0,0,0,0.15) 0%, transparent 100%)" }} />
@@ -378,10 +378,9 @@ export function BookTheme({ chapters }: Props) {
                 transformOrigin: "right center",
                 transformStyle: "preserve-3d",
                 zIndex: 10,
-                filter: "drop-shadow(8px 0 16px rgba(0,0,0,0.35))",
               }}>
                 {/* Front face: current left page (verso) */}
-                <div className="absolute inset-0" style={{ backfaceVisibility: "hidden" }}>
+                <div className="absolute inset-0" style={{ backfaceVisibility: "hidden", boxShadow: "8px 0 20px rgba(0,0,0,0.28)" }}>
                   <PageView page={leftPage} pageNumber={spreadIdx * 2 - 1} onPhotoClick={() => {}} />
                   <div className="absolute inset-y-0 right-0 w-6 pointer-events-none"
                     style={{ background: "linear-gradient(to left, rgba(0,0,0,0.15) 0%, transparent 100%)" }} />
@@ -426,10 +425,10 @@ export function BookTheme({ chapters }: Props) {
       </div>
 
       {/* ── MOBILE VIEW ── */}
-      <div className="md:hidden flex-1 flex flex-col pt-16" style={{ touchAction: "none" }}
+      <div className="md:hidden flex flex-col" style={{ touchAction: "none", height: "calc(100vh - 64px)", marginTop: "64px" }}
         onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-        <div className="flex-1 flex flex-col px-4 pb-2" style={{ perspective: "1200px" }}>
-          <div className="relative flex-1">
+        <div className="flex-1 min-h-0 flex flex-col px-4 pb-2" style={{ perspective: "1200px" }}>
+          <div className="relative flex-1 min-h-0">
             <div className="absolute bottom-0 inset-x-6 pointer-events-none" style={{
               height: "18px",
               background: "radial-gradient(ellipse, rgba(0,0,0,0.5) 0%, transparent 70%)",
