@@ -122,7 +122,6 @@ export function TomasMisaLouka({ chapters, apiUrl, wedding }: Props) {
             {info.coupleNames}
           </h1>
           <div className="w-12 h-px my-5" style={{ backgroundColor: C.accent }} />
-          <p className="text-[10px] tracking-[0.4em] uppercase text-white/50">Album · {all.length} fotografií</p>
         </div>
         <div className="absolute bottom-8 left-1/2 -translate-x-1/2 opacity-50 animate-bounce-slow">
           <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">

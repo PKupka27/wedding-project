@@ -11,7 +11,7 @@ import { toWeddingContext, type WeddingApiResponse } from "@/types/wedding";
 const PHOTO_SETS = {
   "tm-svetlo-176": { chapters: chaptersT176, Component: TomasMisaSvetlo },
   "tm-zlato-100":  { chapters: chaptersT100, Component: TomasMisaZlato  },
-  "tm-louka-50":   { chapters: chaptersT50,  Component: TomasMisaLouka  },
+  "tm-louka-50":   { chapters: chaptersT100, Component: TomasMisaLouka  },
 } as const;
 
 type PhotoSetKey = keyof typeof PHOTO_SETS;

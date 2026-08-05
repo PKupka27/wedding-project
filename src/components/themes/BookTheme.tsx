@@ -425,7 +425,7 @@ export function BookTheme({ chapters }: Props) {
       </div>
 
       {/* ── MOBILE VIEW ── */}
-      <div className="md:hidden flex flex-col" style={{ touchAction: "none", height: "calc(100vh - 64px)", marginTop: "64px" }}
+      <div className="md:hidden flex flex-col" style={{ touchAction: "pan-y", height: "calc(100vh - 64px)", marginTop: "64px" }}
         onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
         <div className="flex-1 min-h-0 flex flex-col px-4 pb-2" style={{ perspective: "1200px" }}>
           <div className="relative flex-1 min-h-0">

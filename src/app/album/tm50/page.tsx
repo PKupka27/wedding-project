@@ -1,8 +1,8 @@
 import { TomasMisaLouka } from "@/components/themes/TomasMisaLouka";
-import { chaptersT50 } from "@/data/tomasMisaPhotos";
+import { chaptersT100 } from "@/data/tomasMisaPhotos";
 
-export const metadata = { title: "Tomáš & Míša — Louka (50 fotek)", robots: "noindex" };
+export const metadata = { title: "Tomáš & Míša — Louka", robots: "noindex" };
 
 export default function Tm50Page() {
-  return <TomasMisaLouka chapters={chaptersT50} apiUrl={process.env.NEXT_PUBLIC_API_URL} />;
+  return <TomasMisaLouka chapters={chaptersT100} apiUrl={process.env.NEXT_PUBLIC_API_URL} />;
 }

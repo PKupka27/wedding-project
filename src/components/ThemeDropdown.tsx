@@ -16,7 +16,6 @@ const ALL_THEMES = [
   { id: "casova-osa-2", label: "Časová osa 2" },
   { id: "casova-osa-3", label: "Časová osa 3" },
   { id: "editorial",   label: "Editorial" },
-  { id: "prani",       label: "Přání" },
   { id: "hostovnicek", label: "Hostovníček" },
 ] as const;
 
