@@ -5,7 +5,7 @@
  * hearts / rings / floral / diamond + quote. Warm cream palette.
  */
 
-import { useState, useMemo, useCallback, useRef } from "react";
+import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import Image from "next/image";
 import { Chapter, Photo, weddingInfo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
@@ -638,7 +638,14 @@ export function BookTheme3({ chapters }: Props) {
   const [flipping,    setFlipping]    = useState<"forward" | "backward" | null>(null);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [mobilePage,  setMobilePage]  = useState(0);
+  const [openPhase,   setOpenPhase]   = useState<"closed" | "opening" | "open">("closed");
   const touchStartX = useRef<number | null>(null);
+
+  useEffect(() => {
+    const t1 = setTimeout(() => setOpenPhase("opening"), 400);
+    const t2 = setTimeout(() => setOpenPhase("open"),    2200);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, []);
 
   const canGoForward = spreadIdx < maxSpread && flipping === null;
   const canGoBack    = spreadIdx > 0          && flipping === null;
@@ -680,6 +687,49 @@ export function BookTheme3({ chapters }: Props) {
   return (
     <div className="min-h-screen flex flex-col"
       style={{ backgroundColor: "#e4d9cc", fontFamily: "var(--font-lato)" }}>
+
+      {/* OPENING ANIMATION */}
+      {openPhase !== "open" && (
+        <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center"
+          style={{
+            backgroundColor: "#2c2417",
+            opacity: openPhase === "opening" ? 0 : 1,
+            transition: openPhase === "opening" ? "opacity 0.7s 0.85s ease-out" : "none",
+            pointerEvents: openPhase === "opening" ? "none" : "auto",
+          }}
+        >
+          <div style={{ width: "calc(min(220px, 35vw) * 2 + 10px)", height: "14px",
+            background: "radial-gradient(ellipse, rgba(0,0,0,0.65) 0%, transparent 70%)",
+            marginBottom: "-8px", position: "relative", zIndex: 0 }} />
+          <div style={{ perspective: "2000px", position: "relative", zIndex: 1 }}>
+            <div style={{ display: "flex", height: "min(308px, 52vw)" }}>
+              <div style={{ width: "min(220px, 35vw)", background: PAGE_BG,
+                borderRadius: "3px 0 0 3px",
+                boxShadow: "inset -8px 0 20px rgba(0,0,0,0.1)" }} />
+              <div style={{ width: "10px",
+                background: "linear-gradient(to right, #5c4030 0%, #8a6040 35%, #6a4830 55%, #4a3020 100%)" }} />
+              <div
+                className={openPhase === "opening" ? "book-cover-open" : ""}
+                style={{ width: "min(220px, 35vw)", transformOrigin: "left center",
+                  transformStyle: "preserve-3d", position: "relative" }}
+              >
+                <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden",
+                  borderRadius: "0 3px 3px 0", overflow: "hidden",
+                  boxShadow: "6px 0 28px rgba(0,0,0,0.5)" }}>
+                  <PageView3 page={{ kind: "cover" }} onPhotoClick={() => {}} />
+                </div>
+                <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden",
+                  transform: "rotateY(180deg)", background: PAGE_BG,
+                  borderRadius: "0 3px 3px 0" }} />
+              </div>
+            </div>
+          </div>
+          <p style={{ marginTop: "52px", color: "rgba(255,255,255,0.2)", fontSize: "9px",
+            letterSpacing: "0.45em", textTransform: "uppercase", fontFamily: "var(--font-lato)" }}>
+            otevírám album
+          </p>
+        </div>
+      )}
 
       {/* SVG clip-path defs — cloud and heart masks used by Photos3Page */}
       <ClipDefs />

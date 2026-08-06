@@ -6,7 +6,7 @@
  * gold accents throughout. Clearly different from Kniha 1's clean cream pages.
  */
 
-import { useState, useMemo, useCallback, useRef, Fragment } from "react";
+import { useState, useMemo, useCallback, useRef, useEffect, Fragment } from "react";
 import { Chapter, Photo, weddingInfo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
@@ -303,7 +303,14 @@ export function BookTheme2({ chapters }: Props) {
   const [flipping,    setFlipping]    = useState<"forward" | "backward" | null>(null);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [mobilePage,  setMobilePage]  = useState(0);
+  const [openPhase,   setOpenPhase]   = useState<"closed" | "opening" | "open">("closed");
   const touchStartX = useRef<number | null>(null);
+
+  useEffect(() => {
+    const t1 = setTimeout(() => setOpenPhase("opening"), 400);
+    const t2 = setTimeout(() => setOpenPhase("open"),    2200);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, []);
 
   const canGoForward = spreadIdx < maxSpread && flipping === null;
   const canGoBack    = spreadIdx > 0          && flipping === null;
@@ -344,6 +351,49 @@ export function BookTheme2({ chapters }: Props) {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: BOOK_DARK, fontFamily: "var(--font-lato)" }}>
+
+      {/* OPENING ANIMATION */}
+      {openPhase !== "open" && (
+        <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center"
+          style={{
+            backgroundColor: BOOK_DARK,
+            opacity: openPhase === "opening" ? 0 : 1,
+            transition: openPhase === "opening" ? "opacity 0.7s 0.85s ease-out" : "none",
+            pointerEvents: openPhase === "opening" ? "none" : "auto",
+          }}
+        >
+          <div style={{ width: "calc(min(220px, 35vw) * 2 + 10px)", height: "14px",
+            background: "radial-gradient(ellipse, rgba(0,0,0,0.7) 0%, transparent 70%)",
+            marginBottom: "-8px", position: "relative", zIndex: 0 }} />
+          <div style={{ perspective: "2000px", position: "relative", zIndex: 1 }}>
+            <div style={{ display: "flex", height: "min(308px, 52vw)" }}>
+              <div style={{ width: "min(220px, 35vw)", background: PAGE_BG,
+                borderRadius: "3px 0 0 3px",
+                boxShadow: "inset -8px 0 20px rgba(0,0,0,0.3)" }} />
+              <div style={{ width: "10px",
+                background: "linear-gradient(to right, #2a1a08 0%, #5a3a18 35%, #3a2510 55%, #1a0e04 100%)" }} />
+              <div
+                className={openPhase === "opening" ? "book-cover-open" : ""}
+                style={{ width: "min(220px, 35vw)", transformOrigin: "left center",
+                  transformStyle: "preserve-3d", position: "relative" }}
+              >
+                <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden",
+                  borderRadius: "0 3px 3px 0", overflow: "hidden",
+                  boxShadow: "6px 0 28px rgba(0,0,0,0.7)" }}>
+                  <PageView page={{ kind: "cover" }} pageNumber={0} onPhotoClick={() => {}} />
+                </div>
+                <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden",
+                  transform: "rotateY(180deg)", background: PAGE_BG,
+                  borderRadius: "0 3px 3px 0" }} />
+              </div>
+            </div>
+          </div>
+          <p style={{ marginTop: "52px", color: `${GOLD}40`, fontSize: "9px",
+            letterSpacing: "0.45em", textTransform: "uppercase", fontFamily: "var(--font-lato)" }}>
+            otevírám album
+          </p>
+        </div>
+      )}
 
       {/* NAV */}
       <nav className="fixed top-0 inset-x-0 z-50 backdrop-blur-sm" style={{ backgroundColor: BOOK_DARK + "f5", borderBottom: `1px solid ${GOLD}20` }}>
