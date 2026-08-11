@@ -4,12 +4,12 @@ import { useRouter } from "next/navigation";
 
 const ALL_THEMES = [
   { id: "tm-svetlo",   label: "Světlo" },
-  { id: "tm-zlato",    label: "Zlato" },
-  { id: "tm-louka",    label: "Louka" },
+  { id: "kniha",       label: "Kniha" },
   { id: "klasicky",    label: "Klasický" },
   { id: "moderni",     label: "Moderní" },
   { id: "romanticke",  label: "Romantické" },
-  { id: "kniha",       label: "Kniha" },
+  { id: "tm-zlato",    label: "Zlato" },
+  { id: "tm-louka",    label: "Louka" },
   { id: "kniha-2",     label: "Kniha tmavá" },
   { id: "kniha-3",     label: "Zápisník" },
   { id: "casova-osa",  label: "Časová osa" },
