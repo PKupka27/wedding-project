@@ -1,15 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Chapter, Photo, weddingInfo } from "@/data/photos";
+import { Chapter, weddingInfo } from "@/data/photos";
 import { JustifiedGallery } from "@/components/JustifiedGallery";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
+import { GiftThanks } from "@/components/GiftThanks";
 
 type Props = { chapters: Chapter[] };
-
-function sparseCaptions(photos: Photo[], every = 5): Photo[] {
-  return photos.map((p, i) => ((i + 1) % every === 0 ? p : { ...p, caption: undefined }));
-}
 
 const SECTION_BG = ["#fdf4f5", "#faf7f5", "#fdf4f5", "#faf7f5", "#fdf4f5"] as const;
 
@@ -115,7 +112,7 @@ export function RomanticTheme({ chapters }: Props) {
               </div>
 
               <JustifiedGallery
-                photos={sparseCaptions(chapter.photos)}
+                photos={chapter.photos.map(p => ({ ...p, caption: undefined }))}
                 rowHeight={360}
                 cellClass=""
                 captionClass="text-white/90 text-xs italic tracking-wide"
@@ -140,6 +137,20 @@ export function RomanticTheme({ chapters }: Props) {
         <p className="text-sm tracking-[0.3em] uppercase text-rose-300 mt-4">
           {weddingInfo.coupleNames} · {weddingInfo.date}
         </p>
+      </div>
+
+      {/* GIFT THANKS */}
+      <div className="bg-[#fdf4f5] py-16">
+        <div className="max-w-5xl mx-auto px-5 md:px-8">
+          <div className="text-center mb-8">
+            <p className="text-xs tracking-[0.35em] uppercase text-rose-700/70 mb-2">od novomanželů</p>
+            <h2 className="text-3xl font-light italic text-rose-900" style={{ fontFamily: "var(--font-cormorant)" }}>
+              Poděkování za dary
+            </h2>
+            <HeartDivider />
+          </div>
+          <GiftThanks weddingId="demo-romanticke" accentColor="#be185d" textColor="#4c0519" />
+        </div>
       </div>
 
       <GuestBook weddingId="demo-romanticke" variant="rose" accentColor="#be185d" cardsPerRow={4} />

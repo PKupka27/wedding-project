@@ -10,6 +10,7 @@ import { useState, useMemo, useCallback, useRef, useEffect, Fragment } from "rea
 import { Chapter, Photo, weddingInfo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
+import { GiftThanks } from "@/components/GiftThanks";
 import { Lightbox } from "@/components/Lightbox";
 import { PhotoSlot } from "@/components/editor/PhotoSlot";
 import { useEditor } from "@/components/editor/EditorContext";
@@ -25,17 +26,20 @@ const DECO      = 18;         // px — ornamental gold separator between photos
 
 type BookPage =
   | { kind: "cover" }
+  | { kind: "chapter"; title: string; subtitle: string }
   | { kind: "photos"; photos: Photo[]; photoStart: number }
   | { kind: "end" }
   | undefined;
 
 function buildPages(chapters: Chapter[]): BookPage[] {
-  const allPhotos = chapters.flatMap((ch) => ch.photos);
   const pages: BookPage[] = [{ kind: "cover" }];
   let photoStart = 0;
-  for (let i = 0; i < allPhotos.length; i += 5) {
-    pages.push({ kind: "photos", photos: allPhotos.slice(i, i + 5), photoStart });
-    photoStart += Math.min(5, allPhotos.length - i);
+  for (const ch of chapters) {
+    pages.push({ kind: "chapter", title: ch.title, subtitle: ch.subtitle ?? "" });
+    for (let i = 0; i < ch.photos.length; i += 5) {
+      pages.push({ kind: "photos", photos: ch.photos.slice(i, i + 5), photoStart });
+      photoStart += Math.min(5, ch.photos.length - i);
+    }
   }
   pages.push({ kind: "end" });
   return pages;
@@ -213,6 +217,27 @@ function PageView({ page, pageNumber, onPhotoClick }: {
   page: BookPage; pageNumber: number; onPhotoClick: (idx: number) => void;
 }) {
   if (!page) return <div className="w-full h-full" style={{ backgroundColor: PAGE_BG }} />;
+
+  if (page.kind === "chapter") {
+    return (
+      <div className="w-full h-full relative flex flex-col items-center justify-center text-center select-none"
+        style={{ backgroundColor: PAGE_BG }}>
+        <div className="absolute inset-4 pointer-events-none" style={{ border: `1px solid ${GOLD}20` }} />
+        <div className="w-8 h-px mb-5" style={{ backgroundColor: `${GOLD}60` }} />
+        {page.subtitle && (
+          <p className="text-[8px] tracking-[0.4em] uppercase mb-3"
+            style={{ color: `${GOLD}90`, fontFamily: "var(--font-lato)" }}>
+            {page.subtitle}
+          </p>
+        )}
+        <h2 className="text-xl font-light leading-tight italic px-8"
+          style={{ fontFamily: "var(--font-playfair)", color: "#d8cbb8" }}>
+          {page.title}
+        </h2>
+        <div className="w-8 h-px mt-5" style={{ backgroundColor: `${GOLD}60` }} />
+      </div>
+    );
+  }
 
   if (page.kind === "cover") {
     return (
@@ -567,10 +592,22 @@ export function BookTheme2({ chapters }: Props) {
         </div>
       </div>
 
+      {/* GIFT THANKS */}
+      <div className="max-w-2xl mx-auto px-5 py-14">
+        <div className="flex items-center gap-5 mb-8">
+          <div className="h-px flex-1" style={{ backgroundColor: `${GOLD}30` }} />
+          <p className="text-[9px] tracking-[0.45em] uppercase" style={{ color: `${GOLD}90`, fontFamily: "var(--font-lato)" }}>
+            Poděkování za dary
+          </p>
+          <div className="h-px flex-1" style={{ backgroundColor: `${GOLD}30` }} />
+        </div>
+        <GiftThanks weddingId="demo-kniha-2" accentColor={GOLD} textColor="#d8cbb8" />
+      </div>
+
       <GuestBook weddingId="demo-kniha-2" variant="dark" accentColor={GOLD} sectionBg={BOOK_DARK} cardsPerRow={4} />
 
       {lightboxIdx !== null && (
-        <Lightbox photos={allPhotos} currentIndex={lightboxIdx}
+        <Lightbox photos={allPhotos.map(p => ({ ...p, caption: undefined }))} currentIndex={lightboxIdx}
           onClose={() => setLightboxIdx(null)} onNavigate={setLightboxIdx} />
       )}
     </div>

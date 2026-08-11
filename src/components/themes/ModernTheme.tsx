@@ -1,15 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Chapter, Photo, weddingInfo } from "@/data/photos";
+import { Chapter, weddingInfo } from "@/data/photos";
 import { JustifiedGallery } from "@/components/JustifiedGallery";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
+import { GiftThanks } from "@/components/GiftThanks";
 
 type Props = { chapters: Chapter[] };
-
-function sparseCaptions(photos: Photo[], every = 5): Photo[] {
-  return photos.map((p, i) => ((i + 1) % every === 0 ? p : { ...p, caption: undefined }));
-}
 
 const CHAPTER_NUMS = ["01", "02", "03", "04", "05"] as const;
 
@@ -90,7 +87,7 @@ export function ModernTheme({ chapters }: Props) {
             </div>
 
             <JustifiedGallery
-              photos={sparseCaptions(chapter.photos)}
+              photos={chapter.photos.map(p => ({ ...p, caption: undefined }))}
               rowHeight={350}
               captionClass="text-white text-xs tracking-widest uppercase font-medium"
               gap="gap-3"
@@ -98,6 +95,18 @@ export function ModernTheme({ chapters }: Props) {
 
           </section>
         ))}
+      </div>
+
+      {/* GIFT THANKS */}
+      <div className="max-w-6xl mx-auto px-5 md:px-8 py-16">
+        <div className="flex items-center gap-6 mb-8">
+          <div className="h-px flex-1 bg-neutral-700" />
+          <h2 className="text-xl font-light tracking-widest uppercase text-neutral-400">
+            Poděkování za dary
+          </h2>
+          <div className="h-px flex-1 bg-neutral-700" />
+        </div>
+        <GiftThanks weddingId="demo-moderni" accentColor="#fbbf24" textColor="#e5e5e5" />
       </div>
 
       <GuestBook weddingId="demo-moderni" variant="dark" accentColor="#fbbf24" cardsPerRow={4} />

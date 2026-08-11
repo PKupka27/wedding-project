@@ -10,6 +10,7 @@ import Image from "next/image";
 import { Chapter, Photo, weddingInfo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
+import { GiftThanks } from "@/components/GiftThanks";
 import { Lightbox } from "@/components/Lightbox";
 
 type Props = { chapters: Chapter[] };
@@ -38,6 +39,7 @@ type ShapeSet = "blobs" | "clouds" | "hearts";
 
 type BookPage3 =
   | { kind: "cover" }
+  | { kind: "chapter"; title: string; subtitle: string }
   | { kind: "photos";  photos: Photo[]; photoStart: number }
   | { kind: "photos3"; photos: Photo[]; photoStart: number; shapeSet: ShapeSet }
   | { kind: "deco"; decoType: DecoType; quote: string }
@@ -48,41 +50,48 @@ const PAGE_PATTERN  = [2, 2, 3, 2, 3];
 const SHAPE_SETS: ShapeSet[] = ["blobs", "clouds", "hearts"];
 
 function buildPages(chapters: Chapter[]): BookPage3[] {
-  const allPhotos = chapters.flatMap((ch) => ch.photos);
   const pages: BookPage3[] = [{ kind: "cover" }];
-  let i          = 0;
+  let photoStart = 0;
   let pageNum    = 0;
   let decoIndex  = 0;
   let shape3Idx  = 0;
 
-  while (i < allPhotos.length) {
-    const target     = PAGE_PATTERN[pageNum % PAGE_PATTERN.length];
-    const slice      = allPhotos.slice(i, i + target);
-    const photoStart = i;
+  for (const ch of chapters) {
+    pages.push({ kind: "chapter", title: ch.title, subtitle: ch.subtitle ?? "" });
 
-    if (slice.length === 3) {
-      pages.push({
-        kind:     "photos3",
-        photos:   slice,
-        photoStart,
-        shapeSet: SHAPE_SETS[shape3Idx % SHAPE_SETS.length],
-      });
-      shape3Idx++;
-    } else {
-      pages.push({ kind: "photos", photos: slice, photoStart });
+    const chPhotos = ch.photos;
+    let i = 0;
+
+    while (i < chPhotos.length) {
+      const target = PAGE_PATTERN[pageNum % PAGE_PATTERN.length];
+      const slice  = chPhotos.slice(i, i + target);
+
+      if (slice.length === 3) {
+        pages.push({
+          kind:      "photos3",
+          photos:    slice,
+          photoStart: photoStart + i,
+          shapeSet:  SHAPE_SETS[shape3Idx % SHAPE_SETS.length],
+        });
+        shape3Idx++;
+      } else {
+        pages.push({ kind: "photos", photos: slice, photoStart: photoStart + i });
+      }
+
+      i += slice.length;
+      pageNum++;
+
+      if (pageNum % 4 === 0 && i < chPhotos.length) {
+        pages.push({
+          kind:     "deco",
+          decoType: DECO_CYCLE[decoIndex % DECO_CYCLE.length],
+          quote:    QUOTES[decoIndex % QUOTES.length],
+        });
+        decoIndex++;
+      }
     }
 
-    i += slice.length;
-    pageNum++;
-
-    if (pageNum % 4 === 0 && i < allPhotos.length) {
-      pages.push({
-        kind:     "deco",
-        decoType: DECO_CYCLE[decoIndex % DECO_CYCLE.length],
-        quote:    QUOTES[decoIndex % QUOTES.length],
-      });
-      decoIndex++;
-    }
+    photoStart += chPhotos.length;
   }
 
   pages.push({ kind: "end" });
@@ -608,6 +617,37 @@ function EndPage() {
   );
 }
 
+function ChapterPage({ page }: { page: Extract<BookPage3, { kind: "chapter" }> }) {
+  return (
+    <div className="w-full h-full flex flex-col items-center justify-center relative select-none"
+      style={{ backgroundColor: PAGE_BG }}>
+      <div className="absolute inset-4" style={{ border: `1px solid ${FRAME}`, borderRadius: 1 }} />
+      <div className="absolute top-4    left-4"><CornerOrn pos="tl" /></div>
+      <div className="absolute top-4    right-4"><CornerOrn pos="tr" /></div>
+      <div className="absolute bottom-4 left-4"><CornerOrn pos="bl" /></div>
+      <div className="absolute bottom-4 right-4"><CornerOrn pos="br" /></div>
+      <div className="flex flex-col items-center px-10 text-center gap-3">
+        <div className="flex gap-3 items-end mb-1" style={{ opacity: 0.38 }}>
+          {[7, 11, 7].map((size, i) => (
+            <svg key={i} viewBox="0 0 24 24" width={size} height={size} fill={ROSE}><path d={HEART} /></svg>
+          ))}
+        </div>
+        {page.subtitle && (
+          <p className="text-[8px] tracking-[0.45em] uppercase"
+            style={{ color: ROSE, opacity: 0.55, fontFamily: "var(--font-lato)" }}>
+            {page.subtitle}
+          </p>
+        )}
+        <h2 className="text-2xl leading-snug"
+          style={{ fontFamily: "var(--font-playfair)", color: TEXT, fontStyle: "italic" }}>
+          {page.title}
+        </h2>
+        <HeartDivider />
+      </div>
+    </div>
+  );
+}
+
 function PageView3({
   page,
   onPhotoClick,
@@ -617,8 +657,9 @@ function PageView3({
 }) {
   if (!page) return <div className="w-full h-full" style={{ backgroundColor: PAGE_BG }} />;
   switch (page.kind) {
-    case "cover": return <CoverPage />;
-    case "end":   return <EndPage />;
+    case "cover":   return <CoverPage />;
+    case "chapter": return <ChapterPage page={page} />;
+    case "end":     return <EndPage />;
     case "photos":  return <PhotosPage  page={page} onPhotoClick={onPhotoClick} />;
     case "photos3": return <Photos3Page page={page} onPhotoClick={onPhotoClick} />;
     case "deco":    return <DecoPage page={page} />;
@@ -904,10 +945,23 @@ export function BookTheme3({ chapters }: Props) {
         </div>
       </div>
 
+      {/* GIFT THANKS */}
+      <div className="max-w-2xl mx-auto px-5 py-14 w-full">
+        <div className="flex items-center gap-5 mb-8">
+          <div className="h-px flex-1" style={{ backgroundColor: `${ROSE}30` }} />
+          <p className="text-[9px] tracking-[0.45em] uppercase"
+            style={{ color: `${ROSE}90`, fontFamily: "var(--font-lato)" }}>
+            Poděkování za dary
+          </p>
+          <div className="h-px flex-1" style={{ backgroundColor: `${ROSE}30` }} />
+        </div>
+        <GiftThanks weddingId="demo-kniha-3" accentColor={ROSE} textColor={TEXT} />
+      </div>
+
       <GuestBook weddingId="demo-kniha-3" variant="light" accentColor={ROSE} sectionBg="#f0e8de" cardsPerRow={4} />
 
       {lightboxIdx !== null && (
-        <Lightbox photos={allPhotos} currentIndex={lightboxIdx}
+        <Lightbox photos={allPhotos.map(p => ({ ...p, caption: undefined }))} currentIndex={lightboxIdx}
           onClose={() => setLightboxIdx(null)} onNavigate={setLightboxIdx} />
       )}
     </div>

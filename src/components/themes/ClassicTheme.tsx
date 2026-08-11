@@ -1,15 +1,11 @@
 import Image from "next/image";
-import { Chapter, Photo, weddingInfo } from "@/data/photos";
+import { Chapter, weddingInfo } from "@/data/photos";
 import { JustifiedGallery } from "@/components/JustifiedGallery";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
+import { GiftThanks } from "@/components/GiftThanks";
 
 type Props = { chapters: Chapter[] };
-
-/** Keep caption only on every 5th photo (index 4, 9, 14 …) within a chapter. */
-function sparseCaptions(photos: Photo[], every = 5): Photo[] {
-  return photos.map((p, i) => ((i + 1) % every === 0 ? p : { ...p, caption: undefined }));
-}
 
 export function ClassicTheme({ chapters }: Props) {
   return (
@@ -105,7 +101,7 @@ export function ClassicTheme({ chapters }: Props) {
             </div>
 
             <JustifiedGallery
-              photos={sparseCaptions(chapter.photos)}
+              photos={chapter.photos.map(p => ({ ...p, caption: undefined }))}
               rowHeight={370}
               captionClass="text-white/90 text-xs italic tracking-wide"
               gap="gap-4"
@@ -113,6 +109,18 @@ export function ClassicTheme({ chapters }: Props) {
 
           </section>
         ))}
+      </div>
+
+      {/* GIFT THANKS */}
+      <div className="max-w-5xl mx-auto px-5 md:px-8 py-16">
+        <div className="flex items-center gap-6 mb-8">
+          <div className="h-px flex-1 bg-amber-400/50" />
+          <h2 className="text-2xl font-light text-stone-800" style={{ fontFamily: "var(--font-playfair)" }}>
+            Poděkování za dary
+          </h2>
+          <div className="h-px flex-1 bg-amber-400/50" />
+        </div>
+        <GiftThanks weddingId="demo-klasicky" accentColor="#d97706" textColor="#44403c" />
       </div>
 
       <GuestBook weddingId="demo-klasicky" variant="light" accentColor="#d97706" cardsPerRow={4} />

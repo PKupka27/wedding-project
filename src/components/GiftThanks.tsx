@@ -54,10 +54,15 @@ export function GiftThanks({
 
   function startEdit() {
     setDraft(text ?? defaultText ?? PLACEHOLDER);
-    setPinStep(true);
-    setPinInput("");
-    setPinError("");
-    setSaveError("");
+    if (!apiUrl && !weddingSlug) {
+      // Template / demo mode — skip PIN, save to localStorage
+      setEditing(true);
+    } else {
+      setPinStep(true);
+      setPinInput("");
+      setPinError("");
+      setSaveError("");
+    }
   }
 
   async function confirmPin() {

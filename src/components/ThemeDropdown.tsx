@@ -3,20 +3,20 @@
 import { useRouter } from "next/navigation";
 
 const ALL_THEMES = [
-  { id: "tm-svetlo",   label: "Světlo (176)" },
-  { id: "tm-zlato",    label: "Zlato (100)" },
-  { id: "tm-louka",    label: "Louka (50)" },
+  { id: "tm-svetlo",   label: "Světlo" },
+  { id: "tm-zlato",    label: "Zlato" },
+  { id: "tm-louka",    label: "Louka" },
   { id: "klasicky",    label: "Klasický" },
   { id: "moderni",     label: "Moderní" },
   { id: "romanticke",  label: "Romantické" },
   { id: "kniha",       label: "Kniha" },
-  { id: "kniha-2",     label: "Kniha 2" },
-  { id: "kniha-3",     label: "Kniha 3" },
+  { id: "kniha-2",     label: "Kniha tmavá" },
+  { id: "kniha-3",     label: "Zápisník" },
   { id: "casova-osa",  label: "Časová osa" },
   { id: "casova-osa-2", label: "Časová osa 2" },
   { id: "casova-osa-3", label: "Časová osa 3" },
   { id: "editorial",   label: "Editorial" },
-  { id: "hostovnicek", label: "Hostovníček" },
+  { id: "hostovnicek", label: "Vzkazník" },
 ] as const;
 
 interface Props {

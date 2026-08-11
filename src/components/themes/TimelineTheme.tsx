@@ -159,7 +159,7 @@ export function TimelineTheme({ chapters }: Props) {
                               <div className="w-[44%] flex flex-col items-end gap-3">
                                 <button
                                   className="relative w-full overflow-hidden group cursor-pointer"
-                                  style={{ height: photo.portrait ? 340 : 240 }}
+                                  style={{ height: photo.portrait ? 460 : 240 }}
                                   onClick={() => setLightboxIndex(index)}
                                   aria-label={photo.caption ?? "Open photo"}
                                 >
@@ -201,7 +201,7 @@ export function TimelineTheme({ chapters }: Props) {
                               <div className="w-[44%] flex flex-col gap-3">
                                 <button
                                   className="relative w-full overflow-hidden group cursor-pointer"
-                                  style={{ height: photo.portrait ? 340 : 240 }}
+                                  style={{ height: photo.portrait ? 460 : 240 }}
                                   onClick={() => setLightboxIndex(index)}
                                   aria-label={photo.caption ?? "Open photo"}
                                 >

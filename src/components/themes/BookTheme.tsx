@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Chapter, Photo, weddingInfo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
+import { GiftThanks } from "@/components/GiftThanks";
 import { Lightbox } from "@/components/Lightbox";
 import { PhotoSlot } from "@/components/editor/PhotoSlot";
 import { useEditor } from "@/components/editor/EditorContext";
@@ -14,17 +15,20 @@ type Props = { chapters: Chapter[] };
 
 type BookPage =
   | { kind: "cover" }
+  | { kind: "chapter"; title: string; subtitle: string }
   | { kind: "photos"; photos: Photo[]; photoStart: number }
   | { kind: "end" }
   | undefined; // blank verso/recto when page count is odd
 
 function buildPages(chapters: Chapter[]): BookPage[] {
-  const allPhotos = chapters.flatMap((ch) => ch.photos);
   const pages: BookPage[] = [{ kind: "cover" }];
   let photoStart = 0;
-  for (let i = 0; i < allPhotos.length; i += 5) {
-    pages.push({ kind: "photos", photos: allPhotos.slice(i, i + 5), photoStart });
-    photoStart += Math.min(5, allPhotos.length - i);
+  for (const ch of chapters) {
+    pages.push({ kind: "chapter", title: ch.title, subtitle: ch.subtitle ?? "" });
+    for (let i = 0; i < ch.photos.length; i += 5) {
+      pages.push({ kind: "photos", photos: ch.photos.slice(i, i + 5), photoStart });
+      photoStart += Math.min(5, ch.photos.length - i);
+    }
   }
   pages.push({ kind: "end" });
   return pages;
@@ -142,6 +146,23 @@ function PageView({
 }) {
   if (!page) {
     return <div className="w-full h-full bg-[#f5f0e8]" />;
+  }
+
+  if (page.kind === "chapter") {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center text-center px-8 bg-[#fdfaf5] select-none">
+        <div className="w-8 h-px bg-amber-400/60 mb-5" />
+        {page.subtitle && (
+          <p className="text-[9px] tracking-[0.4em] text-amber-700 uppercase mb-3" style={{ fontFamily: "var(--font-lato)" }}>
+            {page.subtitle}
+          </p>
+        )}
+        <h2 className="text-2xl text-stone-700 font-light leading-tight" style={{ fontFamily: "var(--font-playfair)" }}>
+          {page.title}
+        </h2>
+        <div className="w-8 h-px bg-amber-400/60 mt-5" />
+      </div>
+    );
   }
 
   if (page.kind === "cover") {
@@ -532,10 +553,22 @@ export function BookTheme({ chapters }: Props) {
         </div>
       </div>
 
+      {/* GIFT THANKS */}
+      <div className="max-w-2xl mx-auto px-5 py-14">
+        <div className="flex items-center gap-5 mb-8">
+          <div className="h-px flex-1 bg-amber-600/30" />
+          <p className="text-[10px] tracking-[0.45em] uppercase text-amber-700" style={{ fontFamily: "var(--font-lato)" }}>
+            Poděkování za dary
+          </p>
+          <div className="h-px flex-1 bg-amber-600/30" />
+        </div>
+        <GiftThanks weddingId="demo-kniha" accentColor="#92400e" textColor="#1c1917" />
+      </div>
+
       <GuestBook weddingId="demo-kniha" variant="light" accentColor="#92400e" sectionBg="#f5efe6" cardsPerRow={4} />
 
       {lightboxIdx !== null && (
-        <Lightbox photos={allPhotos} currentIndex={lightboxIdx}
+        <Lightbox photos={allPhotos.map(p => ({ ...p, caption: undefined }))} currentIndex={lightboxIdx}
           onClose={() => setLightboxIdx(null)} onNavigate={setLightboxIdx} />
       )}
     </div>
