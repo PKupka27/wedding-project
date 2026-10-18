@@ -1,10 +1,14 @@
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import { TomasMisaSvetlo } from "@/components/themes/TomasMisaSvetlo";
 import { TomasMisaZlato } from "@/components/themes/TomasMisaZlato";
 import { TomasMisaLouka } from "@/components/themes/TomasMisaLouka";
-import { chaptersT176, chaptersT100, chaptersT50 } from "@/data/tomasMisaPhotos";
-import { toWeddingContext, type WeddingApiResponse } from "@/types/wedding";
+import { LockScreen } from "@/components/lock/LockScreen";
+import { chaptersT176, chaptersT100 } from "@/data/tomasMisaPhotos";
+import { toWeddingContext, formatWeddingDate, type WeddingApiResponse } from "@/types/wedding";
+import { API_BASE, albumCookieName } from "@/lib/albumAccess";
+import { unlockAlbum } from "./actions";
 
 // ── foto-sety mapované na motiv + data ────────────────────────────────────────
 
@@ -19,9 +23,12 @@ type PhotoSetKey = keyof typeof PHOTO_SETS;
 // ── API fetch (server-side) ───────────────────────────────────────────────────
 
 async function fetchWedding(slug: string): Promise<WeddingApiResponse | null> {
-  const base = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5002/api";
+  const token = (await cookies()).get(albumCookieName(slug))?.value;
   try {
-    const res = await fetch(`${base}/weddings/${slug}`, { cache: "no-store" });
+    const res = await fetch(`${API_BASE}/weddings/${encodeURIComponent(slug)}`, {
+      cache: "no-store",
+      headers: token ? { "X-Album-Token": token } : undefined,
+    });
     if (!res.ok) return null;
     return res.json();
   } catch {
@@ -52,6 +59,16 @@ export default async function SlugPage(
   const data = await fetchWedding(slug);
 
   if (!data) notFound();
+
+  if (data.locked) {
+    return (
+      <LockScreen
+        coupleNames={`${data.partner1Name} & ${data.partner2Name}`}
+        date={formatWeddingDate(data.weddingDate)}
+        action={unlockAlbum.bind(null, slug)}
+      />
+    );
+  }
 
   const photoSetKey = (data.photoSetKey ?? "tm-svetlo-176") as PhotoSetKey;
   const set = PHOTO_SETS[photoSetKey] ?? PHOTO_SETS["tm-svetlo-176"];

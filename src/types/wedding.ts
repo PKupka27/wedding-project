@@ -29,6 +29,10 @@ export interface WeddingApiResponse {
   photoSetKey?: string;
   photoBaseUrl?: string;
   giftThanksLocked: boolean;
+  /** Album má nastavené heslo (Standard/Premium). */
+  passwordProtected?: boolean;
+  /** true = request nemá platný token → zobrazit lock screen (id a obsah chybí). */
+  locked?: boolean;
 }
 
 const MONTHS_CS = [
@@ -37,6 +41,13 @@ const MONTHS_CS = [
 ];
 
 /** Převede API response na WeddingContext pro themes. */
+/** Formát data „13. června 2026“ bez timezone posunů. */
+export function formatWeddingDate(iso?: string): string {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d}. ${MONTHS_CS[m - 1]} ${y}`;
+}
+
 export function toWeddingContext(api: WeddingApiResponse): WeddingContext {
   // Ruční formátování — obchází timezone problémy na Lambda (toLocaleDateString
   // s "cs-CZ" + Date parsing může posunout den při UTC půlnoci).
