@@ -12,6 +12,7 @@ import { GiftSection } from "@/components/GiftSection";
 import { GuestBook } from "@/components/GuestBook";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { Lightbox } from "@/components/Lightbox";
+import { usePhotoLikes } from "@/hooks/usePhotoLikes";
 import { PhotoSlot } from "@/components/editor/PhotoSlot";
 import { useEditor } from "@/components/editor/EditorContext";
 import type { PhotoCrop } from "@/types/editor";
@@ -113,6 +114,7 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
     thanksforgifts:  wedding?.thanksforgifts   ?? weddingInfoTM.thanksforgifts,
   };
   const weddingId = wedding?.id ?? "tomasmisa-100";
+  const likes = usePhotoLikes(apiUrl ? weddingId : `demo-${weddingId}`, apiUrl);
 
   let globalCounter = 0;
 
@@ -270,7 +272,7 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
       </footer>
 
       {!editor && lightboxIndex !== null && (
-        <Lightbox photos={all} currentIndex={lightboxIndex} onClose={() => setLightboxIndex(null)} onNavigate={setLightboxIndex} />
+        <Lightbox photos={all} currentIndex={lightboxIndex} onClose={() => setLightboxIndex(null)} onNavigate={setLightboxIndex} likes={likes} />
       )}
     </div>
   );
