@@ -6,13 +6,24 @@
  */
 
 import { useState, useEffect, useRef } from "react";
+import { compressImage, blobToDataUrl } from "@/lib/compressImage";
 
 export interface GuestBookMessage {
   id: string;
   author: string;
   text: string;
   createdAt: string;
+  /** URL přiložených fotek (Standard/Premium) */
+  photos?: string[];
 }
+
+interface PendingPhoto {
+  id: string;
+  blob: Blob;
+  preview: string;
+}
+
+const DEMO_MAX_PHOTOS = 3;
 
 interface Props {
   weddingId: string;
@@ -89,7 +100,81 @@ export function GuestBook({ weddingId, apiUrl, variant = "light", cardsPerRow, a
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess]   = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const lsKey = `guestbook_${weddingId}`;
+
+  // Fotky ke vzkazu: v produkci podle /messages/config, v demu vždy (uloží se zmenšené lokálně)
+  const [photosEnabled, setPhotosEnabled] = useState(!apiUrl);
+  const [maxPhotos, setMaxPhotos] = useState(DEMO_MAX_PHOTOS);
+  const [pending, setPending] = useState<PendingPhoto[]>([]);
+  const [processing, setProcessing] = useState(false);
+
+  useEffect(() => {
+    if (!apiUrl) return;
+    fetch(`${apiUrl}/messages/config?weddingId=${weddingId}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((c: { photosEnabled: boolean; maxPhotos: number } | null) => {
+        if (!c) return;
+        setPhotosEnabled(!!c.photosEnabled);
+        setMaxPhotos(c.maxPhotos || DEMO_MAX_PHOTOS);
+      })
+      .catch(() => {});
+  }, [apiUrl, weddingId]);
+
+  // uvolnit object URL náhledů při odchodu ze stránky
+  const pendingRef = useRef<PendingPhoto[]>([]);
+  pendingRef.current = pending;
+  useEffect(() => () => pendingRef.current.forEach((p) => URL.revokeObjectURL(p.preview)), []);
+
+  async function handleFiles(files: FileList | null) {
+    if (!files?.length) return;
+    setError("");
+    const free = maxPhotos - pending.length;
+    const picked = Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, Math.max(0, free));
+    if (files.length > free) setError(`Ke vzkazu lze přiložit max. ${maxPhotos} fotky.`);
+    setProcessing(true);
+    try {
+      const out: PendingPhoto[] = [];
+      for (const f of picked) {
+        const blob = await compressImage(f, apiUrl ? {} : { maxSide: 900, quality: 0.7 });
+        out.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, blob, preview: URL.createObjectURL(blob) });
+      }
+      setPending((prev) => [...prev, ...out]);
+    } catch {
+      setError("Fotku se nepodařilo zpracovat. Zkuste jinou.");
+    } finally {
+      setProcessing(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  function removePending(id: string) {
+    setPending((prev) => {
+      prev.filter((p) => p.id === id).forEach((p) => URL.revokeObjectURL(p.preview));
+      return prev.filter((p) => p.id !== id);
+    });
+  }
+
+  async function uploadPending(): Promise<string[]> {
+    const urls: string[] = [];
+    for (const p of pending) {
+      const pres = await fetch(`${apiUrl}/messages/photo-upload-url`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ weddingId, contentType: "image/jpeg", size: p.blob.size }),
+      });
+      if (!pres.ok) throw new Error("presign");
+      const { uploadUrl, publicUrl } = await pres.json();
+      const put = await fetch(uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=31536000, immutable" },
+        body: p.blob,
+      });
+      if (!put.ok) throw new Error("upload");
+      urls.push(publicUrl);
+    }
+    return urls;
+  }
 
   useEffect(() => {
     if (apiUrl) {
@@ -121,10 +206,11 @@ export function GuestBook({ weddingId, apiUrl, variant = "light", cardsPerRow, a
 
     if (apiUrl) {
       try {
+        const photoUrls = pending.length ? await uploadPending() : undefined;
         const res = await fetch(`${apiUrl}/messages`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ weddingId, guestName: newMsg.author, messageText: newMsg.text }),
+          body: JSON.stringify({ weddingId, guestName: newMsg.author, messageText: newMsg.text, photoUrls }),
         });
         if (!res.ok) throw new Error("Chyba serveru");
         const updated = await fetch(`${apiUrl}/messages?weddingId=${weddingId}`).then((r) => r.json());
@@ -135,12 +221,16 @@ export function GuestBook({ weddingId, apiUrl, variant = "light", cardsPerRow, a
         return;
       }
     } else {
+      if (pending.length) {
+        try { newMsg.photos = await Promise.all(pending.map((p) => blobToDataUrl(p.blob))); } catch {}
+      }
       const updated = [...messages, newMsg];
       setMessages(updated);
       try { localStorage.setItem(lsKey, JSON.stringify(updated)); } catch {}
     }
 
-    setAuthor(""); setText(""); setSubmitting(false);
+    pending.forEach((p) => URL.revokeObjectURL(p.preview));
+    setAuthor(""); setText(""); setPending([]); setSubmitting(false);
     setSuccess(true);
     setTimeout(() => setSuccess(false), 4000);
   }
@@ -202,6 +292,18 @@ export function GuestBook({ weddingId, apiUrl, variant = "light", cardsPerRow, a
                     style={{ color: cardTextColor, fontFamily: "var(--font-playfair)" }}>
                     {msg.text}
                   </p>
+                  {msg.photos && msg.photos.length > 0 && (
+                    <div className={`mt-3 grid gap-2 ${msg.photos.length === 1 ? "grid-cols-1" : msg.photos.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
+                      {msg.photos.map((src, i) => (
+                        <a key={i} href={src} target="_blank" rel="noopener noreferrer"
+                          className="block overflow-hidden rounded-lg aspect-square bg-black/5"
+                          aria-label={`Fotka od ${msg.author} ${i + 1} z ${msg.photos!.length} (otevře se v novém okně)`}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={src} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -239,8 +341,34 @@ export function GuestBook({ weddingId, apiUrl, variant = "light", cardsPerRow, a
               onFocus={(e) => { e.currentTarget.style.boxShadow = `0 0 0 2px ${ac}33`; e.currentTarget.style.borderColor = ac; }}
               onBlur={(e)  => { e.currentTarget.style.boxShadow = ""; e.currentTarget.style.borderColor = ""; }}
             />
-            {error && <p className="text-xs text-red-500">{error}</p>}
-            <button type="submit" disabled={submitting}
+            {photosEnabled && (
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {pending.map((p) => (
+                    <div key={p.id} className="relative h-16 w-16 overflow-hidden rounded-lg">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.preview} alt="Náhled přiložené fotky" className="h-full w-full object-cover" />
+                      <button type="button" onClick={() => removePending(p.id)}
+                        className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-[11px] text-white"
+                        aria-label="Odebrat fotku">✕</button>
+                    </div>
+                  ))}
+                  {pending.length < maxPhotos && (
+                    <label className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed px-4 py-3 text-xs transition ${processing ? "opacity-50" : "hover:opacity-80"}`}
+                      style={{ borderColor: ac + "80", color: subColor }}>
+                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 7h3l2-3h8l2 3h3v13H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />
+                      </svg>
+                      {processing ? "Zpracovávám…" : pending.length ? "Přidat další fotku" : `Přiložit fotky (max. ${maxPhotos})`}
+                      <input ref={fileRef} type="file" accept="image/*" multiple className="sr-only"
+                        disabled={processing} onChange={(e) => handleFiles(e.target.files)} />
+                    </label>
+                  )}
+                </div>
+              </div>
+            )}
+            {error && <p className="text-xs text-red-500" role="alert">{error}</p>}
+            <button type="submit" disabled={submitting || processing}
               className="w-full py-3.5 rounded-xl text-sm font-semibold tracking-widest uppercase transition disabled:opacity-50"
               style={{ backgroundColor: ac, color: isDark && ac === "#fbbf24" ? "#000" : "#fff", fontFamily: "var(--font-lato)" }}>
               {submitting ? "Ukládám…" : "Přidat vzkaz"}
