@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { LikeButton } from "@/components/LikeButton";
+import type { PhotoLikesApi } from "@/hooks/usePhotoLikes";
 
 interface LightboxPhoto {
   id: string;
@@ -15,9 +17,11 @@ interface Props {
   currentIndex: number;
   onClose: () => void;
   onNavigate: (index: number) => void;
+  /** Volitelné lajky – když chybí, srdíčko se nezobrazí. */
+  likes?: PhotoLikesApi;
 }
 
-export function Lightbox({ photos, currentIndex, onClose, onNavigate }: Props) {
+export function Lightbox({ photos, currentIndex, onClose, onNavigate, likes }: Props) {
   const photo = photos[currentIndex];
   const hasPrev = currentIndex > 0;
   const hasNext = currentIndex < photos.length - 1;
@@ -96,6 +100,7 @@ export function Lightbox({ photos, currentIndex, onClose, onNavigate }: Props) {
           style={{ objectFit: "contain" }}
           draggable={false}
         />
+        {likes && <LikeButton photoId={photo.id} likes={likes} />}
         {photo.caption && (
           <p className="text-white/65 text-sm italic tracking-wide text-center max-w-xl">
             {photo.caption}
