@@ -4,6 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Adam & Eva | Naše svatba · 18. října 2025",
   description: "Vzpomínky na náš nejkrásnější den — 18. října 2025.",
+  robots: { index: false, follow: false, googleBot: { index: false, follow: false, noimageindex: true } },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
