@@ -1,12 +1,11 @@
 import Image from "next/image";
-import Link from "next/link";
-import { Chapter, weddingInfo } from "@/data/photos";
+import type { FlexibleThemeProps } from "@/themes/types";
+import { themeInfo, galleryPhotos } from "@/themes/info";
 import { JustifiedGallery } from "@/components/JustifiedGallery";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
 import { GiftThanks } from "@/components/GiftThanks";
 
-type Props = { chapters: Chapter[] };
 
 const SECTION_BG = ["#fdf4f5", "#faf7f5", "#fdf4f5", "#faf7f5", "#fdf4f5"] as const;
 
@@ -22,7 +21,8 @@ function HeartDivider() {
   );
 }
 
-export function RomanticTheme({ chapters }: Props) {
+export function RomanticTheme({ chapters, wedding, apiUrl, heroSrc, heroPosition }: FlexibleThemeProps) {
+  const info = themeInfo(wedding, apiUrl, "demo-romanticke");
   return (
     <div
       className="min-h-screen bg-[#fdf4f5] text-rose-950"
@@ -36,22 +36,22 @@ export function RomanticTheme({ chapters }: Props) {
             className="text-xl text-rose-900 tracking-wide"
             style={{ fontFamily: "var(--font-cormorant)", fontStyle: "italic" }}
           >
-            {weddingInfo.coupleNames}
+            {info.coupleNames}
           </span>
-          <ThemeDropdown currentThemeId="romanticke" />
+          {!info.live && <ThemeDropdown currentThemeId="romanticke" />}
         </div>
       </nav>
 
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <div className="relative h-screen w-full overflow-hidden">
         <Image
-          src="/redlichovi/Redlichovi-03159.jpg"
+          src={heroSrc ?? "/redlichovi/Redlichovi-03159.jpg"}
           alt="Hero photo"
           fill
           className="object-cover"
           priority
           sizes="100vw"
-          style={{ objectPosition: "50% 22%" }}
+          style={{ objectPosition: heroSrc ? heroPosition ?? "50% 40%" : "50% 22%" }}
         />
         <div className="absolute inset-0 bg-gradient-to-b from-rose-950/40 via-rose-950/20 to-rose-950/70" />
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white px-4">
@@ -59,20 +59,20 @@ export function RomanticTheme({ chapters }: Props) {
             className="text-xs md:text-sm tracking-[0.5em] uppercase mb-4 text-rose-200/80 animate-fadeIn"
             style={{ animationDelay: "0.2s" }}
           >
-            {weddingInfo.date}
+            {info.date}
           </p>
           <h1
             className="text-6xl md:text-8xl lg:text-9xl font-light italic mb-4 drop-shadow-lg animate-fadeInUp"
             style={{ fontFamily: "var(--font-cormorant)", animationDelay: "0.4s" }}
           >
-            {weddingInfo.coupleNames}
+            {info.coupleNames}
           </h1>
           <HeartDivider />
           <p
             className="text-sm md:text-base text-rose-100/80 mt-3 tracking-widest animate-fadeIn"
             style={{ animationDelay: "0.8s" }}
           >
-            {weddingInfo.tagline}
+            {info.tagline}
           </p>
         </div>
         <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce-slow text-rose-200/50">
@@ -112,7 +112,7 @@ export function RomanticTheme({ chapters }: Props) {
               </div>
 
               <JustifiedGallery
-                photos={chapter.photos.map(p => ({ ...p, caption: undefined }))}
+                photos={galleryPhotos(chapter.photos, info.live)}
                 rowHeight={360}
                 cellClass=""
                 captionClass="text-white/90 text-xs italic tracking-wide"
@@ -131,11 +131,11 @@ export function RomanticTheme({ chapters }: Props) {
           className="text-3xl md:text-5xl font-light italic mb-6 text-rose-100"
           style={{ fontFamily: "var(--font-cormorant)" }}
         >
-          &ldquo;{weddingInfo.closingQuote}&rdquo;
+          &ldquo;{info.closingQuote}&rdquo;
         </p>
         <HeartDivider />
         <p className="text-sm tracking-[0.3em] uppercase text-rose-300 mt-4">
-          {weddingInfo.coupleNames} · {weddingInfo.date}
+          {info.coupleNames} · {info.date}
         </p>
       </div>
 
@@ -149,11 +149,11 @@ export function RomanticTheme({ chapters }: Props) {
             </h2>
             <HeartDivider />
           </div>
-          <GiftThanks weddingId="demo-romanticke" accentColor="#be185d" textColor="#4c0519" />
+          <GiftThanks weddingId={info.weddingId} weddingSlug={info.weddingSlug} apiUrl={info.apiUrl} defaultText={info.thanksforgifts} accentColor="#be185d" textColor="#4c0519" />
         </div>
       </div>
 
-      <GuestBook weddingId="demo-romanticke" variant="rose" accentColor="#be185d" cardsPerRow={4} />
+      <GuestBook weddingId={info.weddingId} apiUrl={info.apiUrl} variant="rose" accentColor="#be185d" cardsPerRow={4} />
 
       {/* ── FOOTER ───────────────────────────────────────────────────────── */}
       <footer className="py-10 text-center bg-[#fdf4f5]">
@@ -161,10 +161,12 @@ export function RomanticTheme({ chapters }: Props) {
           className="text-xl italic text-rose-900 mb-2"
           style={{ fontFamily: "var(--font-cormorant)" }}
         >
-          {weddingInfo.coupleNames}
+          {info.coupleNames}
         </p>
         <p className="text-xs text-rose-400/70 tracking-wider">
-          {weddingInfo.photographer}
+          {info.photographerUrl ? (
+            <a href={`https://${info.photographerUrl.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener noreferrer" className="hover:underline">{info.photographer}</a>
+          ) : info.photographer}
         </p>
       </footer>
     </div>

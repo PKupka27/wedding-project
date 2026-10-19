@@ -31,4 +31,10 @@ export interface ThemeProps {
   apiUrl?: string;
   /** titulní fotka; bez ní šablona použije svou demo fotku */
   heroSrc?: string;
+  /** ohnisko titulní fotky (CSS object-position), nastavené v Edit Mode */
+  heroPosition?: string;
 }
+
+/** Šablony převedené z demo dat (data/photos: Chapter má nepovinný podtitul) berou i data z API. */
+export type ThemeChapterInput = Omit<AlbumChapterData, "subtitle"> & { subtitle?: string };
+export type FlexibleThemeProps = Omit<ThemeProps, "chapters"> & { chapters: ThemeChapterInput[] };

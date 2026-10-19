@@ -1,16 +1,16 @@
 import Image from "next/image";
-import Link from "next/link";
-import { Chapter, weddingInfo } from "@/data/photos";
+import type { FlexibleThemeProps } from "@/themes/types";
+import { themeInfo, galleryPhotos } from "@/themes/info";
 import { JustifiedGallery } from "@/components/JustifiedGallery";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
 import { GiftThanks } from "@/components/GiftThanks";
 
-type Props = { chapters: Chapter[] };
 
 const CHAPTER_NUMS = ["01", "02", "03", "04", "05"] as const;
 
-export function ModernTheme({ chapters }: Props) {
+export function ModernTheme({ chapters, wedding, apiUrl, heroSrc, heroPosition }: FlexibleThemeProps) {
+  const info = themeInfo(wedding, apiUrl, "demo-moderni");
   return (
     <div
       className="min-h-screen bg-[#111111] text-neutral-100"
@@ -21,33 +21,33 @@ export function ModernTheme({ chapters }: Props) {
       <nav className="fixed top-0 left-0 right-0 z-50 bg-[#111111]/90 backdrop-blur-sm border-b border-neutral-800">
         <div className="max-w-6xl mx-auto px-5 py-3 flex items-center justify-between gap-4">
           <span className="text-lg font-light tracking-[0.15em] uppercase">
-            {weddingInfo.coupleNames}
+            {info.coupleNames}
           </span>
-          <ThemeDropdown currentThemeId="moderni" variant="dark" />
+          {!info.live && <ThemeDropdown currentThemeId="moderni" variant="dark" />}
         </div>
       </nav>
 
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <div className="relative h-screen w-full overflow-hidden">
         <Image
-          src="/redlichovi/Redlichovi-02603.jpg"
+          src={heroSrc ?? "/redlichovi/Redlichovi-02603.jpg"}
           alt="Hero photo"
           fill
           className="object-cover brightness-50"
           priority
           sizes="100vw"
-          style={{ objectPosition: "50% 30%" }}
+          style={{ objectPosition: heroSrc ? heroPosition ?? "50% 40%" : "50% 30%" }}
         />
         <div className="absolute inset-0 flex flex-col items-end justify-end px-8 md:px-16 pb-16 md:pb-24">
           <div className="text-right">
             <p className="text-xs tracking-[0.5em] uppercase text-amber-400 mb-4 animate-fadeIn">
-              {weddingInfo.date}
+              {info.date}
             </p>
             <h1
               className="text-7xl md:text-[10rem] lg:text-[13rem] font-bold leading-none tracking-tight text-white animate-fadeInUp"
               style={{ animationDelay: "0.2s" }}
             >
-              {weddingInfo.groom.toUpperCase()}
+              {info.first.toUpperCase()}
             </h1>
             <h1
               className="text-7xl md:text-[10rem] lg:text-[13rem] font-bold leading-none tracking-tight text-white animate-fadeInUp"
@@ -59,7 +59,7 @@ export function ModernTheme({ chapters }: Props) {
               className="text-7xl md:text-[10rem] lg:text-[13rem] font-bold leading-none tracking-tight text-amber-400 animate-fadeInUp"
               style={{ animationDelay: "0.6s" }}
             >
-              {weddingInfo.bride.toUpperCase()}
+              {info.second.toUpperCase()}
             </h1>
           </div>
         </div>
@@ -87,7 +87,7 @@ export function ModernTheme({ chapters }: Props) {
             </div>
 
             <JustifiedGallery
-              photos={chapter.photos.map(p => ({ ...p, caption: undefined }))}
+              photos={galleryPhotos(chapter.photos, info.live)}
               rowHeight={350}
               captionClass="text-white text-xs tracking-widest uppercase font-medium"
               gap="gap-3"
@@ -106,20 +106,22 @@ export function ModernTheme({ chapters }: Props) {
           </h2>
           <div className="h-px flex-1 bg-neutral-700" />
         </div>
-        <GiftThanks weddingId="demo-moderni" accentColor="#fbbf24" textColor="#e5e5e5" />
+        <GiftThanks weddingId={info.weddingId} weddingSlug={info.weddingSlug} apiUrl={info.apiUrl} defaultText={info.thanksforgifts} accentColor="#fbbf24" textColor="#e5e5e5" />
       </div>
 
-      <GuestBook weddingId="demo-moderni" variant="dark" accentColor="#fbbf24" cardsPerRow={4} />
+      <GuestBook weddingId={info.weddingId} apiUrl={info.apiUrl} variant="dark" accentColor="#fbbf24" cardsPerRow={4} />
 
       <div className="border-t border-neutral-800 mx-8" />
 
       {/* ── FOOTER ───────────────────────────────────────────────────────── */}
       <footer className="py-12 text-center">
         <p className="text-xs tracking-[0.5em] uppercase text-neutral-500 mb-3">
-          {weddingInfo.coupleNames} · {weddingInfo.date}
+          {info.coupleNames} · {info.date}
         </p>
         <p className="text-xs tracking-[0.3em] uppercase text-neutral-700">
-          {weddingInfo.photographer}
+          {info.photographerUrl ? (
+            <a href={`https://${info.photographerUrl.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener noreferrer" className="hover:underline">{info.photographer}</a>
+          ) : info.photographer}
         </p>
       </footer>
     </div>

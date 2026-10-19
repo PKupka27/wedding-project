@@ -1,13 +1,14 @@
 import Image from "next/image";
-import { Chapter, weddingInfo } from "@/data/photos";
+import type { FlexibleThemeProps } from "@/themes/types";
+import { themeInfo, galleryPhotos } from "@/themes/info";
 import { JustifiedGallery } from "@/components/JustifiedGallery";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
 import { GiftThanks } from "@/components/GiftThanks";
 
-type Props = { chapters: Chapter[] };
 
-export function ClassicTheme({ chapters }: Props) {
+export function ClassicTheme({ chapters, wedding, apiUrl, heroSrc, heroPosition }: FlexibleThemeProps) {
+  const info = themeInfo(wedding, apiUrl, "demo-klasicky");
   return (
     <div className="min-h-screen bg-[#faf8f3] text-stone-800">
 
@@ -21,22 +22,22 @@ export function ClassicTheme({ chapters }: Props) {
             className="text-xl text-stone-800 tracking-wide shrink-0"
             style={{ fontFamily: "var(--font-playfair)" }}
           >
-            {weddingInfo.coupleNames}
+            {info.coupleNames}
           </span>
-          <ThemeDropdown currentThemeId="klasicky" />
+          {!info.live && <ThemeDropdown currentThemeId="klasicky" />}
         </div>
       </nav>
 
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <div className="relative h-screen w-full overflow-hidden">
         <Image
-          src="/redlichovi/Redlichovi-03692.jpg"
+          src={heroSrc ?? "/redlichovi/Redlichovi-03692.jpg"}
           alt="Hero photo"
           fill
           className="object-cover"
           priority
           sizes="100vw"
-          style={{ objectPosition: "50% 35%" }}
+          style={{ objectPosition: heroSrc ? heroPosition ?? "50% 40%" : "50% 35%" }}
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/60" />
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white px-4">
@@ -44,13 +45,13 @@ export function ClassicTheme({ chapters }: Props) {
             className="text-xs tracking-[0.4em] uppercase mb-5 opacity-75 animate-fadeIn"
             style={{ fontFamily: "var(--font-lato)", animationDelay: "0.3s" }}
           >
-            {weddingInfo.date}
+            {info.date}
           </p>
           <h1
             className="text-6xl md:text-8xl lg:text-9xl font-light mb-6 drop-shadow-lg animate-fadeInUp"
             style={{ fontFamily: "var(--font-playfair)", animationDelay: "0.5s" }}
           >
-            {weddingInfo.coupleNames}
+            {info.coupleNames}
           </h1>
           <div
             className="flex items-center gap-5 animate-fadeIn"
@@ -61,7 +62,7 @@ export function ClassicTheme({ chapters }: Props) {
               className="text-xs tracking-[0.25em] uppercase opacity-80"
               style={{ fontFamily: "var(--font-lato)" }}
             >
-              {weddingInfo.siteTitle}
+              {info.siteTitle}
             </p>
             <div className="h-px w-14 bg-amber-400/80" />
           </div>
@@ -101,7 +102,7 @@ export function ClassicTheme({ chapters }: Props) {
             </div>
 
             <JustifiedGallery
-              photos={chapter.photos.map(p => ({ ...p, caption: undefined }))}
+              photos={galleryPhotos(chapter.photos, info.live)}
               rowHeight={370}
               captionClass="text-white/90 text-xs italic tracking-wide"
               gap="gap-4"
@@ -120,10 +121,10 @@ export function ClassicTheme({ chapters }: Props) {
           </h2>
           <div className="h-px flex-1 bg-amber-400/50" />
         </div>
-        <GiftThanks weddingId="demo-klasicky" accentColor="#d97706" textColor="#44403c" />
+        <GiftThanks weddingId={info.weddingId} weddingSlug={info.weddingSlug} apiUrl={info.apiUrl} defaultText={info.thanksforgifts} accentColor="#d97706" textColor="#44403c" />
       </div>
 
-      <GuestBook weddingId="demo-klasicky" variant="light" accentColor="#d97706" cardsPerRow={4} />
+      <GuestBook weddingId={info.weddingId} apiUrl={info.apiUrl} variant="light" accentColor="#d97706" cardsPerRow={4} />
 
       {/* ── FOOTER ───────────────────────────────────────────────────────── */}
       <footer className="border-t border-amber-300/40 py-14 text-center bg-[#faf8f3]">
@@ -131,7 +132,7 @@ export function ClassicTheme({ chapters }: Props) {
           className="text-2xl text-stone-700 mb-3"
           style={{ fontFamily: "var(--font-playfair)" }}
         >
-          {weddingInfo.coupleNames}
+          {info.coupleNames}
         </p>
         <div className="flex items-center justify-center gap-4">
           <div className="h-px w-12 bg-amber-400/60" />
@@ -139,7 +140,7 @@ export function ClassicTheme({ chapters }: Props) {
             className="text-xs tracking-[0.25em] text-amber-700 uppercase"
             style={{ fontFamily: "var(--font-lato)" }}
           >
-            {weddingInfo.date}
+            {info.date}
           </p>
           <div className="h-px w-12 bg-amber-400/60" />
         </div>
@@ -147,7 +148,9 @@ export function ClassicTheme({ chapters }: Props) {
           className="text-xs text-stone-400 mt-5"
           style={{ fontFamily: "var(--font-lato)" }}
         >
-          {weddingInfo.photographer}
+          {info.photographerUrl ? (
+            <a href={`https://${info.photographerUrl.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener noreferrer" className="hover:underline">{info.photographer}</a>
+          ) : info.photographer}
         </p>
       </footer>
     </div>

@@ -99,7 +99,7 @@ export default async function SlugPage(
 
   if (album) {
     const { Component } = resolveTheme(data.templateId);
-    return <Component chapters={album.chapters} wedding={wedding} apiUrl={apiUrl} heroSrc={album.heroSrc} />;
+    return <Component chapters={album.chapters} wedding={wedding} apiUrl={apiUrl} heroSrc={album.heroSrc} heroPosition={album.heroPosition} />;
   }
   const { Component, chapters } = staticSet!;
   return <Component chapters={chapters} wedding={wedding} apiUrl={apiUrl} />;
