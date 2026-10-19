@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { adminFetch, login, logout, saveSettings, setMessageApproved } from "./actions";
+import { adminFetch, deletePhoto, login, logout, photoUploadUrl, registerPhoto, saveSettings, setMessageApproved } from "./actions";
+import { PhotoUploader } from "@/components/sprava/PhotoUploader";
 import { PinLogin, SettingsForm } from "@/components/sprava/SpravaForms";
 
 export const metadata: Metadata = { title: "Správa alba", robots: { index: false, follow: false } };
@@ -9,6 +10,7 @@ type Overview = {
   slug: string; partner1Name: string; partner2Name: string; weddingDate?: string;
   passwordProtected: boolean; audioBackgroundUrl?: string; closingQuote?: string;
 };
+type Photo = { id: string; src: string; thumb?: string };
 type Msg = { id: string; author: string; text: string; createdAt: string; photos: string[]; approved: boolean };
 
 export default async function SpravaPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -24,6 +26,8 @@ export default async function SpravaPage({ params }: { params: Promise<{ slug: s
     return <Shell><PinLogin action={login.bind(null, slug)} /></Shell>;
   }
   const ov: Overview = await res.json();
+  const photoChapters: { id: string; photos: Photo[] }[] = await adminFetch(slug, "/photos")
+    .then((r) => (r.ok ? r.json() : { chapters: [] })).then((d) => d.chapters ?? []).catch(() => []);
   const msgs: Msg[] = await adminFetch(slug, "/messages").then((r) => (r.ok ? r.json() : [])).catch(() => []);
 
   return (
@@ -51,6 +55,28 @@ export default async function SpravaPage({ params }: { params: Promise<{ slug: s
           audioBackgroundUrl={ov.audioBackgroundUrl ?? ""}
           closingQuote={ov.closingQuote ?? ""}
         />
+      </section>
+
+      <section className="mb-12 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="fotky">
+        <h2 id="fotky" className="mb-1 text-lg font-medium text-stone-800">Fotky alba</h2>
+        <p className="mb-5 text-sm text-stone-500">Fotky se ukládají soukromě a zobrazí se jen v albu. Před nahráním je zmenšíme na 2560 px.</p>
+        <PhotoUploader uploadUrl={photoUploadUrl.bind(null, slug)} register={registerPhoto.bind(null, slug)} />
+        {photoChapters.map((c) => (
+          <div key={c.id} className="mt-6">
+            <p className="mb-2 text-xs uppercase tracking-[0.2em] text-stone-500">{c.id} · {c.photos.length}</p>
+            <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+              {c.photos.map((p) => (
+                <li key={p.id} className="group relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.thumb ?? p.src} alt="" className="aspect-square w-full rounded-lg object-cover" loading="lazy" />
+                  <form action={deletePhoto.bind(null, slug, p.id)} className="absolute right-1 top-1">
+                    <button aria-label="Smazat fotku" className="rounded-full bg-white/90 px-2 text-xs text-stone-700 shadow hover:bg-red-50 hover:text-red-700">✕</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </section>
 
       <section className="rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="vzkazy">

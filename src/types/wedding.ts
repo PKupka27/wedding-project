@@ -40,8 +40,9 @@ const MONTHS_CS = [
 export function toWeddingContext(api: WeddingApiResponse): WeddingContext {
   // Ruční formátování — obchází timezone problémy na Lambda (toLocaleDateString
   // s "cs-CZ" + Date parsing může posunout den při UTC půlnoci).
-  const [y, m, d] = api.weddingDate.split("-").map(Number);
-  const formatted = `${d}. ${MONTHS_CS[m - 1]} ${y}`;
+  // Datum může chybět (čerstvě založené album) → prázdný řetězec místo pádu stránky.
+  const [y, m, d] = (api.weddingDate ?? "").split("-").map(Number);
+  const formatted = y && m && d ? `${d}. ${MONTHS_CS[m - 1]} ${y}` : "";
 
   return {
     id: api.id,

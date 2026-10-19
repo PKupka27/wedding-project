@@ -4,6 +4,7 @@ import { TomasMisaSvetlo } from "@/components/themes/TomasMisaSvetlo";
 import { TomasMisaZlato } from "@/components/themes/TomasMisaZlato";
 import { TomasMisaLouka } from "@/components/themes/TomasMisaLouka";
 import { chaptersT176, chaptersT100, chaptersT50 } from "@/data/tomasMisaPhotos";
+import { fetchAlbumPhotos } from "@/lib/albumPhotos";
 import { toWeddingContext, type WeddingApiResponse } from "@/types/wedding";
 
 // ── foto-sety mapované na motiv + data ────────────────────────────────────────
@@ -55,7 +56,9 @@ export default async function SlugPage(
 
   const photoSetKey = (data.photoSetKey ?? "tm-svetlo-176") as PhotoSetKey;
   const set = PHOTO_SETS[photoSetKey] ?? PHOTO_SETS["tm-svetlo-176"];
-  const { chapters, Component } = set;
+  const { Component } = set;
+  // Fotky z S3 (přes BE), jinak statický foto-set → stávající alba fungují beze změny.
+  const chapters = (await fetchAlbumPhotos(slug)) ?? set.chapters;
 
   const wedding = toWeddingContext(data);
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
