@@ -75,7 +75,8 @@ export default async function SlugPage(
   const set = PHOTO_SETS[photoSetKey] ?? PHOTO_SETS["tm-svetlo-176"];
   const { Component } = set;
   // Fotky z S3 (přes BE), jinak statický foto-set → stávající alba fungují beze změny.
-  const chapters = (await fetchAlbumPhotos(slug)) ?? set.chapters;
+  const albumToken = (await cookies()).get(albumCookieName(slug))?.value;
+  const chapters = (await fetchAlbumPhotos(slug, albumToken)) ?? set.chapters;
 
   const wedding = toWeddingContext(data);
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
