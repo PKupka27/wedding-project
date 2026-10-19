@@ -1,10 +1,12 @@
-import type { TmChapter } from "@/data/tomasMisaPhotos";
+import type { AlbumChapterData } from "@/themes/types";
 
 /**
  * Fotky alba z BE (privátní S3, podepsané URL). Vrací null, když BE žádné fotky
- * nemá / S3 není nakonfigurované / album je zaheslované → stránka použije
- * statický foto-set (zachová živá alba, dokud jejich fotky nejsou v S3).
+ * nemá / S3 není nakonfigurované / album je zaheslované bez tokenu → stránka použije
+ * výslovně nastavený statický foto-set, nebo „připravujeme“.
  */
+
+/** Výchozí názvy pro starší BE, které ještě neposílá title/subtitle kapitol. */
 const TITLES: Record<string, [string, string]> = {
   pripravy: ["Přípravy", "Ráno plné očekávání"],
   obrad: ["Obřad", "Ano"],
@@ -13,10 +15,36 @@ const TITLES: Record<string, [string, string]> = {
   vecer: ["Večer", "Tanec do noci"],
 };
 
-type ApiPhoto = { id: string; src: string; thumb?: string; portrait: boolean; caption?: string };
-type ApiChapter = { id: string; photos: ApiPhoto[] };
+type ApiPhoto = { id: string; src: string; thumb?: string; portrait: boolean; caption?: string | null; objectPosition?: string | null };
+type ApiChapter = { id: string; title?: string; subtitle?: string | null; photos: ApiPhoto[] };
 
-export async function fetchAlbumPhotos(slug: string, albumToken?: string): Promise<TmChapter[] | null> {
+export interface AlbumData {
+  chapters: AlbumChapterData[];
+  heroPhotoId?: string;
+  /** src titulní fotky: zvolená (heroPhotoId), jinak první na šířku */
+  heroSrc?: string;
+}
+
+export function toAlbumData(api: { chapters: ApiChapter[]; heroPhotoId?: string | null }): AlbumData | null {
+  const chapters: AlbumChapterData[] = api.chapters.filter((c) => c.photos.length > 0).map((c) => {
+    const [t, st] = TITLES[c.id] ?? [c.id.charAt(0).toUpperCase() + c.id.slice(1), ""];
+    return {
+      id: c.id,
+      title: c.title ?? t,
+      subtitle: c.subtitle ?? (c.title ? "" : st),
+      photos: c.photos.map((p) => ({
+        id: p.id, src: p.src, thumb: p.thumb, portrait: p.portrait,
+        caption: p.caption ?? undefined, objectPosition: p.objectPosition ?? undefined,
+      })),
+    };
+  });
+  if (!chapters.length) return null;
+  const all = chapters.flatMap((c) => c.photos);
+  const hero = (api.heroPhotoId && all.find((p) => p.id === api.heroPhotoId)) || all.find((p) => !p.portrait) || all[0];
+  return { chapters, heroPhotoId: api.heroPhotoId ?? undefined, heroSrc: hero?.src };
+}
+
+export async function fetchAlbumPhotos(slug: string, albumToken?: string): Promise<AlbumData | null> {
   const base = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5002/api";
   try {
     const res = await fetch(`${base}/weddings/${encodeURIComponent(slug)}/photos`, {
@@ -24,15 +52,7 @@ export async function fetchAlbumPhotos(slug: string, albumToken?: string): Promi
       headers: albumToken ? { "X-Album-Token": albumToken } : {},
     });
     if (!res.ok) return null;
-    const { chapters } = (await res.json()) as { chapters: ApiChapter[] };
-    const out = chapters.filter((c) => c.photos.length > 0).map((c) => {
-      const [title, subtitle] = TITLES[c.id] ?? [c.id.charAt(0).toUpperCase() + c.id.slice(1), ""];
-      return {
-        id: c.id, title, subtitle,
-        photos: c.photos.map((p) => ({ id: p.id, src: p.src, portrait: p.portrait, caption: p.caption })),
-      };
-    });
-    return out.length ? out : null;
+    return toAlbumData(await res.json());
   } catch {
     return null;
   }

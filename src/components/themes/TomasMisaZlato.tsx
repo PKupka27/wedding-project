@@ -26,6 +26,13 @@ const C = {
   sectionBg: "#f5edd8",
 };
 
+const CISLA = ["", "jedna", "dvě", "tři", "čtyři", "pět", "šest", "sedm", "osm", "devět", "deset"];
+/** „šest kapitol“, „dvě kapitoly“, „jedna kapitola“ */
+function kapitoly(n: number) {
+  const slovo = CISLA[n] ?? String(n);
+  return `${slovo} ${n === 1 ? "kapitola" : n >= 2 && n <= 4 ? "kapitoly" : "kapitol"}`;
+}
+
 type Props = {
   chapters: TmChapter[]; apiUrl?: string; wedding?: WeddingContext;
   /** Úvodní fotka; výchozí = demo/TM fotka (alba ze S3 posílají vlastní). */
@@ -152,7 +159,7 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding, heroSrc = "/redlicho
             <line x1="36" y1="10" x2="60" y2="10" stroke="#c9963a" strokeWidth="0.8" />
           </svg>
           <p className="text-[10px] tracking-[0.45em] uppercase text-white/40 mt-4">
-            {all.length} fotografií · šest kapitol
+            {all.length} fotografií · {kapitoly(chapters.length)}
           </p>
         </div>
         <div className="absolute bottom-8 left-1/2 -translate-x-1/2 text-white/40 animate-bounce-slow">

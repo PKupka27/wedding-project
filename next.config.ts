@@ -11,7 +11,16 @@ const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noimageindex,
 
 const nextConfig: NextConfig = {
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "*.s3.*.amazonaws.com" }],
+    // jen lokálně s IMAGE_DEV_HOSTS (MinIO/moto na localhostu); v produkci vypnuto
+    ...(process.env.IMAGE_DEV_HOSTS ? { dangerouslyAllowLocalIP: true } : {}),
+    remotePatterns: [
+      { protocol: "https", hostname: "*.s3.*.amazonaws.com" },
+      // Lokální vývoj proti MinIO/moto: IMAGE_DEV_HOSTS="http://localhost:9000"
+      ...(process.env.IMAGE_DEV_HOSTS ?? "").split(",").filter(Boolean).map((u) => {
+        const url = new URL(u.trim());
+        return { protocol: url.protocol.replace(":", "") as "http" | "https", hostname: url.hostname, port: url.port };
+      }),
+    ],
   },
   async headers() {
     return [{ source: "/:path*", headers: NOINDEX }];
