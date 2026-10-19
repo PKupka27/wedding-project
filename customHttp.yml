@@ -1,0 +1,8 @@
+# Amplify Hosting: hlavičky i pro statické soubory z /public a /_next/*.
+# Next.js headers() se na Amplify u souborů servírovaných z CDN neuplatní
+# (ověřeno: /redlichovi-tm/*.jpg a /_next/image vrací 200 bez X-Robots-Tag).
+customHeaders:
+  - pattern: '**/*'
+    headers:
+      - key: X-Robots-Tag
+        value: noindex, nofollow, noimageindex, noarchive
