@@ -10,6 +10,10 @@ import { RomanticTheme } from "@/components/themes/RomanticTheme";
 import { BookTheme } from "@/components/themes/BookTheme";
 import { BookTheme2 } from "@/components/themes/BookTheme2";
 import { BookTheme3 } from "@/components/themes/BookTheme3";
+import { TimelineTheme } from "@/components/themes/TimelineTheme";
+import { TimelineTheme2 } from "@/components/themes/TimelineTheme2";
+import { TimelineTheme3 } from "@/components/themes/TimelineTheme3";
+import { EditorialTheme } from "@/components/themes/EditorialTheme";
 
 export * from "./catalog";
 
@@ -27,6 +31,10 @@ export const COMPONENTS: Partial<Record<TemplateId, ComponentType<ThemeProps>>> 
   kniha: BookTheme,
   "kniha-2": BookTheme2,
   "kniha-3": BookTheme3,
+  "casova-osa": TimelineTheme,
+  "casova-osa-2": TimelineTheme2,
+  "casova-osa-3": TimelineTheme3,
+  editorial: EditorialTheme,
 };
 
 /** Komponenta pro vykreslení alba z dat: zvolená šablona, pokud už je převedená, jinak výchozí. */

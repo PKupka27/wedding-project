@@ -9,24 +9,25 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { weddingInfo, AlbumChapter } from "@/data/albumPhotos";
+import type { FlexibleThemeProps } from "@/themes/types";
+import { themeInfo } from "@/themes/info";
 import { Lightbox } from "@/components/Lightbox";
 import { Photo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
 
-type Props = { chapters: AlbumChapter[] };
 
 const ACCENT = "#E0522A";
 
-function flatPhotos(chapters: AlbumChapter[]): Photo[] {
+function flatPhotos(chapters: FlexibleThemeProps["chapters"]): Photo[] {
   return chapters.flatMap((c) => c.photos);
 }
 
 // Chapter column counts alternate for visual variety
 const COLS = [3, 2, 3, 2, 3] as const;
 
-export function EditorialTheme({ chapters }: Props) {
+export function EditorialTheme({ chapters, wedding, apiUrl, heroSrc, heroPosition }: FlexibleThemeProps) {
+  const info = themeInfo(wedding, apiUrl, "demo-editorial");
   const all = flatPhotos(chapters);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
@@ -41,23 +42,23 @@ export function EditorialTheme({ chapters }: Props) {
       {/* ── NAV ──────────────────────────────────────────────────────────── */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm border-b border-black/8">
         <div className="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between gap-4">
-          <Link href="/" className="text-xs font-bold tracking-[0.3em] uppercase text-black/40 hover:text-black transition-colors">
-            ← {weddingInfo.coupleNames}
+          <Link href={info.live ? "#" : "/"} className="text-xs font-bold tracking-[0.3em] uppercase text-black/40 hover:text-black transition-colors">
+            ← {info.coupleNames}
           </Link>
-          <ThemeDropdown currentThemeId="editorial" />
+          {!info.live && <ThemeDropdown currentThemeId="editorial" />}
         </div>
       </nav>
 
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <div className="relative h-screen w-full overflow-hidden">
         <Image
-          src="/redlichovi/Redlichovi-03308.jpg"
+          src={heroSrc ?? "/redlichovi/Redlichovi-03308.jpg"}
           alt="Hero"
           fill
           className="object-cover brightness-[0.35]"
           priority
           sizes="100vw"
-          style={{ objectPosition: "50% 35%" }}
+          style={{ objectPosition: heroSrc ? heroPosition ?? "50% 40%" : "50% 35%" }}
         />
         {/* Large typography overlay */}
         <div className="absolute inset-0 flex flex-col justify-end px-8 md:px-16 pb-14 md:pb-20">
@@ -65,14 +66,14 @@ export function EditorialTheme({ chapters }: Props) {
             className="text-xs md:text-sm font-bold tracking-[0.6em] uppercase mb-5 animate-fadeIn"
             style={{ color: ACCENT, animationDelay: "0.1s" }}
           >
-            {weddingInfo.date}
+            {info.date}
           </p>
           <div className="overflow-hidden">
             <h1
               className="text-[15vw] md:text-[11vw] font-black leading-none text-white animate-fadeInUp"
               style={{ animationDelay: "0.2s" }}
             >
-              {weddingInfo.groom.toUpperCase()}
+              {info.first.toUpperCase()}
             </h1>
           </div>
           <div className="overflow-hidden">
@@ -88,7 +89,7 @@ export function EditorialTheme({ chapters }: Props) {
               className="text-[15vw] md:text-[11vw] font-black leading-none text-white animate-fadeInUp"
               style={{ animationDelay: "0.5s" }}
             >
-              {weddingInfo.bride.toUpperCase()}
+              {info.second.toUpperCase()}
             </h1>
           </div>
           <div className="flex items-center gap-4 mt-6 animate-fadeIn" style={{ animationDelay: "0.8s" }}>
@@ -153,7 +154,7 @@ export function EditorialTheme({ chapters }: Props) {
                       style={{ objectPosition: photo.objectPosition ?? "center" }}
                       sizes="100vw"
                     />
-                    {pi % 5 === 4 && photo.caption && (
+                    {(info.live || pi % 5 === 4) && photo.caption && (
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 py-3 pointer-events-none">
                         <p className="text-white text-xs uppercase tracking-widest font-medium leading-snug">{photo.caption}</p>
                       </div>
@@ -192,7 +193,7 @@ export function EditorialTheme({ chapters }: Props) {
                         style={{ backgroundColor: ACCENT }}
                       />
                     </div>
-                    {pi % 5 === 4 && photo.caption && (
+                    {(info.live || pi % 5 === 4) && photo.caption && (
                       <p className="text-[11px] uppercase tracking-widest font-bold text-black/40 mt-2 mb-1 leading-tight px-0.5">
                         {photo.caption}
                       </p>
@@ -206,18 +207,20 @@ export function EditorialTheme({ chapters }: Props) {
         })}
       </div>
 
-      <GuestBook weddingId="demo-editorial" variant="light" accentColor="#E0522A" cardsPerRow={4} />
+      <GuestBook weddingId={info.weddingId} apiUrl={info.apiUrl} variant="light" accentColor="#E0522A" cardsPerRow={4} />
 
       {/* ── CLOSING STRIP ────────────────────────────────────────────────── */}
       <div className="mt-20 py-20 text-center" style={{ backgroundColor: "#111111" }}>
         <p
           className="text-4xl md:text-6xl font-black text-white uppercase tracking-tight mb-4"
         >
-          {weddingInfo.coupleNames}
+          {info.coupleNames}
         </p>
         <div className="w-12 h-1 mx-auto mb-6" style={{ backgroundColor: ACCENT }} />
         <p className="text-xs font-bold tracking-[0.5em] uppercase" style={{ color: ACCENT }}>
-          {weddingInfo.date} · {weddingInfo.photographer}
+          {info.date} · {info.photographerUrl ? (
+            <a href={`https://${info.photographerUrl.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener noreferrer" className="hover:underline">{info.photographer}</a>
+          ) : info.photographer}
         </p>
       </div>
 

@@ -8,20 +8,21 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { weddingInfo, AlbumChapter } from "@/data/albumPhotos";
+import type { FlexibleThemeProps } from "@/themes/types";
+import { themeInfo } from "@/themes/info";
 import { Lightbox } from "@/components/Lightbox";
 import { Photo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
 
-type Props = { chapters: AlbumChapter[] };
 
 // Collect all photos across chapters into a flat list for the lightbox
-function flatPhotos(chapters: AlbumChapter[]): Photo[] {
+function flatPhotos(chapters: FlexibleThemeProps["chapters"]): Photo[] {
   return chapters.flatMap((c) => c.photos);
 }
 
-export function TimelineTheme({ chapters }: Props) {
+export function TimelineTheme({ chapters, wedding, apiUrl, heroSrc, heroPosition }: FlexibleThemeProps) {
+  const info = themeInfo(wedding, apiUrl, "demo-casova-osa");
   const all = flatPhotos(chapters);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
@@ -36,33 +37,33 @@ export function TimelineTheme({ chapters }: Props) {
       {/* ── NAV ──────────────────────────────────────────────────────────── */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-[#f4f1eb]/90 backdrop-blur-sm border-b border-[#1e3355]/15">
         <div className="max-w-5xl mx-auto px-5 py-3 flex items-center justify-between gap-4">
-          <Link href="/" className="text-lg font-semibold tracking-widest uppercase text-[#1e3355]/70 hover:text-[#1e3355] transition-colors text-xs">
-            ← {weddingInfo.coupleNames}
+          <Link href={info.live ? "#" : "/"} className="text-lg font-semibold tracking-widest uppercase text-[#1e3355]/70 hover:text-[#1e3355] transition-colors text-xs">
+            ← {info.coupleNames}
           </Link>
-          <ThemeDropdown currentThemeId="casova-osa" />
+          {!info.live && <ThemeDropdown currentThemeId="casova-osa" />}
         </div>
       </nav>
 
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <div className="relative h-screen w-full overflow-hidden">
         <Image
-          src="/redlichovi/Redlichovi-03193.jpg"
+          src={heroSrc ?? "/redlichovi/Redlichovi-03193.jpg"}
           alt="Hero"
           fill
           className="object-cover brightness-[0.45]"
           priority
           sizes="100vw"
-          style={{ objectPosition: "50% 40%" }}
+          style={{ objectPosition: heroSrc ? heroPosition ?? "50% 40%" : "50% 40%" }}
         />
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white px-6">
           <p className="text-xs tracking-[0.6em] uppercase text-[#c9a84c] mb-5 animate-fadeIn">
-            {weddingInfo.date}
+            {info.date}
           </p>
           <h1
             className="text-5xl md:text-7xl lg:text-8xl font-light mb-4 animate-fadeInUp"
             style={{ fontFamily: "var(--font-cormorant)", fontStyle: "italic", animationDelay: "0.3s" }}
           >
-            {weddingInfo.coupleNames}
+            {info.coupleNames}
           </h1>
           <div className="w-16 h-px bg-[#c9a84c] my-4 animate-fadeIn" style={{ animationDelay: "0.6s" }} />
           <p className="text-xs tracking-[0.35em] uppercase text-white/60 animate-fadeIn" style={{ animationDelay: "0.7s" }}>
@@ -120,7 +121,7 @@ export function TimelineTheme({ chapters }: Props) {
                 <div className="flex flex-col gap-12 md:gap-16">
                   {items.map(({ photo, index }, i) => {
                     const isLeft      = i % 2 === 0;
-                    const showCaption = i % 5 === 4;
+                    const showCaption = info.live || i % 5 === 4; // demo: každá pátá; album páru: všechny vyplněné popisky
 
                     return (
                       <div key={photo.id} className="relative">
@@ -234,7 +235,7 @@ export function TimelineTheme({ chapters }: Props) {
         })}
       </div>
 
-      <GuestBook weddingId="demo-casova-osa" variant="light" sectionBg="#f4f1eb" accentColor="#c9a84c" cardsPerRow={4} />
+      <GuestBook weddingId={info.weddingId} apiUrl={info.apiUrl} variant="light" sectionBg="#f4f1eb" accentColor="#c9a84c" cardsPerRow={4} />
 
       {/* ── FOOTER ───────────────────────────────────────────────────────── */}
       <div className="border-t border-[#1e3355]/15 mx-8" />
@@ -244,13 +245,15 @@ export function TimelineTheme({ chapters }: Props) {
           className="text-3xl italic text-[#1e3355]/70 mb-2"
           style={{ fontFamily: "var(--font-cormorant)" }}
         >
-          &ldquo;{weddingInfo.closingQuote}&rdquo;
+          &ldquo;{info.closingQuote}&rdquo;
         </p>
         <p className="text-[10px] tracking-[0.4em] uppercase text-[#1e3355]/40 mt-4">
-          {weddingInfo.coupleNames} · {weddingInfo.date}
+          {info.coupleNames} · {info.date}
         </p>
         <p className="text-[10px] tracking-[0.3em] uppercase text-[#1e3355]/25 mt-1">
-          {weddingInfo.photographer}
+          {info.photographerUrl ? (
+            <a href={`https://${info.photographerUrl.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener noreferrer" className="hover:underline">{info.photographer}</a>
+          ) : info.photographer}
         </p>
       </footer>
 
