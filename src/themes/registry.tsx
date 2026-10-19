@@ -7,6 +7,9 @@ import { TomasMisaLouka } from "@/components/themes/TomasMisaLouka";
 import { ClassicTheme } from "@/components/themes/ClassicTheme";
 import { ModernTheme } from "@/components/themes/ModernTheme";
 import { RomanticTheme } from "@/components/themes/RomanticTheme";
+import { BookTheme } from "@/components/themes/BookTheme";
+import { BookTheme2 } from "@/components/themes/BookTheme2";
+import { BookTheme3 } from "@/components/themes/BookTheme3";
 
 export * from "./catalog";
 
@@ -21,6 +24,9 @@ export const COMPONENTS: Partial<Record<TemplateId, ComponentType<ThemeProps>>> 
   klasicky: ClassicTheme,
   moderni: ModernTheme,
   romanticke: RomanticTheme,
+  kniha: BookTheme,
+  "kniha-2": BookTheme2,
+  "kniha-3": BookTheme3,
 };
 
 /** Komponenta pro vykreslení alba z dat: zvolená šablona, pokud už je převedená, jinak výchozí. */

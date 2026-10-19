@@ -7,7 +7,10 @@
  */
 
 import { useState, useMemo, useCallback, useRef, useEffect, Fragment } from "react";
-import { Chapter, Photo, weddingInfo } from "@/data/photos";
+import { Chapter, Photo } from "@/data/photos";
+import type { FlexibleThemeProps } from "@/themes/types";
+import { themeInfo, galleryPhotos } from "@/themes/info";
+import { ThemeInfoProvider, useThemeInfo } from "@/themes/ThemeInfoContext";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
 import { GiftThanks } from "@/components/GiftThanks";
@@ -216,6 +219,7 @@ function PhotoGrid({ photos, photoStart, onPhotoClick }: {
 function PageView({ page, pageNumber, onPhotoClick }: {
   page: BookPage; pageNumber: number; onPhotoClick: (idx: number) => void;
 }) {
+  const info = useThemeInfo();
   if (!page) return <div className="w-full h-full" style={{ backgroundColor: PAGE_BG }} />;
 
   if (page.kind === "chapter") {
@@ -263,11 +267,11 @@ function PageView({ page, pageNumber, onPhotoClick }: {
           </p>
           <h1 className="text-2xl leading-tight mb-3"
             style={{ fontFamily: "var(--font-playfair)", color: "#e8dcc8", fontStyle: "italic" }}>
-            {weddingInfo.coupleNames}
+            {info.coupleNames}
           </h1>
           <p className="text-[9px] tracking-[0.4em]"
             style={{ color: `${GOLD}70`, fontFamily: "var(--font-lato)" }}>
-            {weddingInfo.date}
+            {info.date}
           </p>
           <div className="w-12 h-px mt-8" style={{ backgroundColor: `${GOLD}80` }} />
         </div>
@@ -294,11 +298,11 @@ function PageView({ page, pageNumber, onPhotoClick }: {
         </svg>
         <p className="text-lg leading-relaxed italic"
           style={{ fontFamily: "var(--font-playfair)", color: "#d8cbb8" }}>
-          &ldquo;{weddingInfo.closingQuote}&rdquo;
+          &ldquo;{info.closingQuote}&rdquo;
         </p>
         <p className="text-[8px] tracking-[0.3em] uppercase mt-6"
           style={{ color: `${GOLD}55`, fontFamily: "var(--font-lato)" }}>
-          {weddingInfo.photographer}
+          {info.photographer}
         </p>
       </div>
     );
@@ -319,7 +323,8 @@ function PageView({ page, pageNumber, onPhotoClick }: {
 
 const SPINE = 14;
 
-export function BookTheme2({ chapters }: Props) {
+function BookTheme2View({ chapters }: Props) {
+  const info = useThemeInfo();
   const pages     = useMemo(() => buildPages(chapters), [chapters]);
   const allPhotos = useMemo(() => chapters.flatMap((ch) => ch.photos), [chapters]);
 
@@ -424,9 +429,9 @@ export function BookTheme2({ chapters }: Props) {
       <nav className="fixed top-0 inset-x-0 z-50 backdrop-blur-sm" style={{ backgroundColor: BOOK_DARK + "f5", borderBottom: `1px solid ${GOLD}20` }}>
         <div className="max-w-5xl mx-auto px-5 py-3 flex items-center justify-between gap-4">
           <span className="text-base tracking-wide" style={{ fontFamily: "var(--font-playfair)", color: "#d8cbb8", fontStyle: "italic" }}>
-            {weddingInfo.coupleNames}
+            {info.coupleNames}
           </span>
-          <ThemeDropdown currentThemeId="kniha-2" variant="dark" />
+          {!info.live && <ThemeDropdown currentThemeId="kniha-2" variant="dark" />}
         </div>
       </nav>
 
@@ -601,15 +606,23 @@ export function BookTheme2({ chapters }: Props) {
           </p>
           <div className="h-px flex-1" style={{ backgroundColor: `${GOLD}30` }} />
         </div>
-        <GiftThanks weddingId="demo-kniha-2" accentColor={GOLD} textColor="#d8cbb8" />
+        <GiftThanks weddingId={info.weddingId} weddingSlug={info.weddingSlug} apiUrl={info.apiUrl} defaultText={info.thanksforgifts} accentColor={GOLD} textColor="#d8cbb8" />
       </div>
 
-      <GuestBook weddingId="demo-kniha-2" variant="dark" accentColor={GOLD} sectionBg={BOOK_DARK} cardsPerRow={4} />
+      <GuestBook weddingId={info.weddingId} apiUrl={info.apiUrl} variant="dark" accentColor={GOLD} sectionBg={BOOK_DARK} cardsPerRow={4} />
 
       {lightboxIdx !== null && (
-        <Lightbox photos={allPhotos.map(p => ({ ...p, caption: undefined }))} currentIndex={lightboxIdx}
+        <Lightbox photos={galleryPhotos(allPhotos, info.live)} currentIndex={lightboxIdx}
           onClose={() => setLightboxIdx(null)} onNavigate={setLightboxIdx} />
       )}
     </div>
+  );
+}
+
+export function BookTheme2({ chapters, wedding, apiUrl }: FlexibleThemeProps) {
+  return (
+    <ThemeInfoProvider value={themeInfo(wedding, apiUrl, "demo-kniha-2")}>
+      <BookTheme2View chapters={chapters} />
+    </ThemeInfoProvider>
   );
 }
