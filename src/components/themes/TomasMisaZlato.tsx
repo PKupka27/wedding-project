@@ -26,7 +26,11 @@ const C = {
   sectionBg: "#f5edd8",
 };
 
-type Props = { chapters: TmChapter[]; apiUrl?: string; wedding?: WeddingContext };
+type Props = {
+  chapters: TmChapter[]; apiUrl?: string; wedding?: WeddingContext;
+  /** Úvodní fotka; výchozí = demo/TM fotka (alba ze S3 posílají vlastní). */
+  heroSrc?: string;
+};
 
 function flatAll(chapters: TmChapter[]): TmPhoto[] {
   return chapters.flatMap((c) => c.photos);
@@ -100,7 +104,7 @@ function GalleryCell({ photo, flex, height, sizes, onClick }: {
   );
 }
 
-export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
+export function TomasMisaZlato({ chapters, apiUrl, wedding, heroSrc = "/redlichovi-tm/Redlichovi-02711.jpg" }: Props) {
   const all = flatAll(chapters);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const editor = useEditor();
@@ -133,7 +137,7 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding }: Props) {
 
       {/* HERO */}
       <div className="relative h-screen w-full overflow-hidden">
-        <Image src="/redlichovi-tm/Redlichovi-02711.jpg" alt={`Svatba ${info.coupleNames}`}
+        <Image src={heroSrc} alt={`Svatba ${info.coupleNames}`}
           fill className="object-cover" priority sizes="100vw"
           style={{ objectPosition: "50% 20%", filter: "brightness(0.4) sepia(0.2)" }} />
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6">

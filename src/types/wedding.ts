@@ -33,6 +33,8 @@ export interface WeddingApiResponse {
   passwordProtected?: boolean;
   /** true = request nemá platný token → zobrazit lock screen (id a obsah chybí). */
   locked?: boolean;
+  /** PRE_EVENT | PUBLISHED | LOCKED (staré BE bez pole = PUBLISHED) */
+  status?: "PRE_EVENT" | "PUBLISHED" | "LOCKED";
 }
 
 const MONTHS_CS = [
