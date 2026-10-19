@@ -8,18 +8,22 @@ import { useState } from "react";
 import Image from "next/image";
 import { AlbumChapter } from "@/data/albumPhotos";
 import { weddingInfoPB } from "@/data/redlichoviPhotos";
+import type { ThemeProps } from "@/themes/types";
+import { themeInfo } from "@/themes/info";
 import { Photo } from "@/data/photos";
 import { Lightbox } from "@/components/Lightbox";
 import { GuestBook } from "@/components/GuestBook";
 import { Podekovani } from "@/components/Podekovani";
+import { GiftThanks } from "@/components/GiftThanks";
 
-type Props = { chapters: AlbumChapter[]; apiUrl?: string };
+type Props = Omit<ThemeProps, "chapters"> & { chapters: AlbumChapter[] };
 
 function flatPhotos(chapters: AlbumChapter[]): Photo[] {
   return chapters.flatMap((c) => c.photos);
 }
 
-export function RedlichoviTimeline({ chapters, apiUrl }: Props) {
+export function RedlichoviTimeline({ chapters, wedding, apiUrl, heroSrc, heroPosition }: Props) {
+  const info = themeInfo(wedding, apiUrl, "redlichovi-100", weddingInfoPB);
   const all = flatPhotos(chapters);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   let globalIndex = 0;
@@ -31,10 +35,10 @@ export function RedlichoviTimeline({ chapters, apiUrl }: Props) {
       <nav className="fixed top-0 left-0 right-0 z-50 bg-[#f4f1eb]/90 backdrop-blur-sm border-b border-[#1e3355]/15">
         <div className="max-w-5xl mx-auto px-5 py-3 flex items-center justify-between gap-4">
           <span className="text-xs font-semibold tracking-widest uppercase text-[#1e3355]/70">
-            {weddingInfoPB.coupleNames}
+            {info.coupleNames}
           </span>
           <span className="text-[10px] tracking-[0.4em] text-[#c9a84c] uppercase hidden sm:block">
-            {weddingInfoPB.date}
+            {info.date}
           </span>
         </div>
       </nav>
@@ -42,26 +46,26 @@ export function RedlichoviTimeline({ chapters, apiUrl }: Props) {
       {/* HERO */}
       <div className="relative h-screen w-full overflow-hidden">
         <Image
-          src="/redlichovi/Redlichovi-01689.jpg"
-          alt={`Svatba ${weddingInfoPB.coupleNames}`}
+          src={heroSrc ?? "/redlichovi/Redlichovi-01689.jpg"}
+          alt={`Svatba ${info.coupleNames}`}
           fill
           className="object-cover brightness-[0.42]"
           priority
           sizes="100vw"
-          style={{ objectPosition: "50% 40%" }}
+          style={{ objectPosition: heroSrc ? heroPosition ?? "50% 40%" : "50% 40%" }}
         />
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white px-6">
           <p
             className="text-xs tracking-[0.6em] uppercase text-[#c9a84c] mb-5 animate-fadeIn"
             style={{ animationDelay: "0.1s" }}
           >
-            {weddingInfoPB.date}
+            {info.date}
           </p>
           <h1
             className="text-5xl md:text-7xl lg:text-8xl font-light mb-4 animate-fadeInUp"
             style={{ fontFamily: "var(--font-playfair)", fontStyle: "italic", animationDelay: "0.3s" }}
           >
-            {weddingInfoPB.coupleNames}
+            {info.coupleNames}
           </h1>
           <div className="w-16 h-px bg-[#c9a84c] my-4 animate-fadeIn" style={{ animationDelay: "0.6s" }} />
           <p
@@ -199,21 +203,30 @@ export function RedlichoviTimeline({ chapters, apiUrl }: Props) {
       <div className="py-16 text-center">
         <div className="w-8 h-px bg-[#c9a84c] mx-auto mb-6" />
         <p className="text-3xl italic text-[#1e3355]/70 mb-2" style={{ fontFamily: "var(--font-playfair)" }}>
-          &ldquo;{weddingInfoPB.closingQuote}&rdquo;
+          &ldquo;{info.closingQuote}&rdquo;
         </p>
         <p className="text-[10px] tracking-[0.4em] uppercase text-[#1e3355]/40 mt-4">
-          {weddingInfoPB.coupleNames} · {weddingInfoPB.date}
+          {info.coupleNames} · {info.date}
         </p>
         <p className="text-[10px] tracking-[0.3em] uppercase text-[#1e3355]/25 mt-1">
-          {weddingInfoPB.photographer}
+          {info.photographerUrl ? (
+            <a href={`https://${info.photographerUrl.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener noreferrer" className="hover:underline">{info.photographer}</a>
+          ) : info.photographer}
         </p>
       </div>
 
       {/* PODĚKOVÁNÍ */}
-      <Podekovani weddingId="redlichovi-100" variant="navy" apiUrl={apiUrl} />
+      {info.live ? (
+        // album páru: poděkování ověřuje PIN přes BE (Podekovani má jen klientský demo PIN)
+        <div className="max-w-3xl mx-auto px-6 py-16">
+          <GiftThanks weddingId={info.weddingId} weddingSlug={info.weddingSlug} apiUrl={info.apiUrl} defaultText={info.thanksforgifts} accentColor="#1e3355" textColor="#1e3355" />
+        </div>
+      ) : (
+        <Podekovani weddingId="redlichovi-100" variant="navy" apiUrl={apiUrl} />
+      )}
 
       {/* GUESTBOOK */}
-      <GuestBook weddingId="redlichovi-100" apiUrl={apiUrl} variant="light" />
+      <GuestBook weddingId={info.weddingId} apiUrl={info.apiUrl} variant="light" />
 
       {/* FOOTER */}
       <footer className="py-8 text-center border-t border-[#1e3355]/10">
