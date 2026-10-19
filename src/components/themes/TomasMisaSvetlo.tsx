@@ -26,7 +26,11 @@ const C = {
   sectionBg: "#fdf0ed",
 };
 
-type Props = { chapters: TmChapter[]; apiUrl?: string; wedding?: WeddingContext };
+type Props = {
+  chapters: TmChapter[]; apiUrl?: string; wedding?: WeddingContext;
+  /** Úvodní fotka; výchozí = demo/TM fotka (alba ze S3 posílají vlastní). */
+  heroSrc?: string;
+};
 
 function flatAll(chapters: TmChapter[]): TmPhoto[] {
   return chapters.flatMap((c) => c.photos);
@@ -120,7 +124,7 @@ function GalleryCell({
   );
 }
 
-export function TomasMisaSvetlo({ chapters, apiUrl, wedding }: Props) {
+export function TomasMisaSvetlo({ chapters, apiUrl, wedding, heroSrc = "/redlichovi-tm/Redlichovi-02832.jpg" }: Props) {
   const all = flatAll(chapters);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const editor = useEditor();
@@ -167,7 +171,7 @@ export function TomasMisaSvetlo({ chapters, apiUrl, wedding }: Props) {
         <div className="hidden md:block relative flex-1 overflow-hidden">
           <PhotoSlot
             slotId="hero-main"
-            defaultSrc="/redlichovi-tm/Redlichovi-02832.jpg"
+            defaultSrc={heroSrc}
             defaultCrop={{ x: 50, y: 20, scale: 1.0 }}
             sizes="60vw"
           />
@@ -175,7 +179,7 @@ export function TomasMisaSvetlo({ chapters, apiUrl, wedding }: Props) {
         </div>
         {/* Mobile hero */}
         <div className="absolute inset-0 md:hidden -z-0">
-          <Image src="/redlichovi-tm/Redlichovi-02832.jpg" alt="" fill className="object-cover"
+          <Image src={heroSrc} alt="" fill className="object-cover"
             style={{ filter: "brightness(0.35)" }} />
         </div>
         <div className="absolute inset-0 flex flex-col justify-center items-center text-center px-8 md:hidden">
