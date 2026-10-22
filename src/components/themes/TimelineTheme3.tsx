@@ -9,19 +9,19 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { weddingInfo, AlbumChapter } from "@/data/albumPhotos";
+import type { FlexibleThemeProps } from "@/themes/types";
+import { themeInfo } from "@/themes/info";
 import { Lightbox } from "@/components/Lightbox";
 import { Photo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
 
-type Props = { chapters: AlbumChapter[] };
 
 const BG  = "#f7f5f0";
 const PRI = "#252520";
 const ACC = "#7d9e8c"; // sage green
 
-function flatPhotos(chapters: AlbumChapter[]): Photo[] {
+function flatPhotos(chapters: FlexibleThemeProps["chapters"]): Photo[] {
   return chapters.flatMap((c) => c.photos);
 }
 
@@ -69,7 +69,8 @@ function ChapterNode({ num }: { num: number }) {
   );
 }
 
-export function TimelineTheme3({ chapters }: Props) {
+export function TimelineTheme3({ chapters, wedding, apiUrl, heroSrc, heroPosition }: FlexibleThemeProps) {
+  const info = themeInfo(wedding, apiUrl, "demo-casova-osa-3");
   const all = flatPhotos(chapters);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   let globalOffset = 0;
@@ -81,26 +82,26 @@ export function TimelineTheme3({ chapters }: Props) {
       <nav className="fixed top-0 left-0 right-0 z-50 backdrop-blur-sm border-b"
         style={{ backgroundColor: BG + "f0", borderColor: PRI + "15" }}>
         <div className="max-w-5xl mx-auto px-5 py-3 flex items-center justify-between gap-4">
-          <Link href="/" className="text-xs font-semibold tracking-widest uppercase hover:opacity-60 transition-opacity"
+          <Link href={info.live ? "#" : "/"} className="text-xs font-semibold tracking-widest uppercase hover:opacity-60 transition-opacity"
             style={{ color: PRI + "80" }}>
-            ← {weddingInfo.coupleNames}
+            ← {info.coupleNames}
           </Link>
-          <ThemeDropdown currentThemeId="casova-osa-3" />
+          {!info.live && <ThemeDropdown currentThemeId="casova-osa-3" />}
         </div>
       </nav>
 
       {/* HERO */}
       <div className="relative h-screen w-full overflow-hidden">
-        <Image src="/redlichovi/Redlichovi-03193.jpg" alt="Hero" fill
+        <Image src={heroSrc ?? "/redlichovi/Redlichovi-03193.jpg"} alt="Hero" fill
           className="object-cover brightness-[0.45]" priority sizes="100vw"
-          style={{ objectPosition: "50% 40%" }} />
+          style={{ objectPosition: heroSrc ? heroPosition ?? "50% 40%" : "50% 40%" }} />
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white px-6">
           <p className="text-xs tracking-[0.6em] uppercase mb-5 animate-fadeIn" style={{ color: "#a8d0bc" }}>
-            {weddingInfo.date}
+            {info.date}
           </p>
           <h1 className="text-5xl md:text-7xl lg:text-8xl font-light mb-4 animate-fadeInUp"
             style={{ fontFamily: "var(--font-cormorant)", fontStyle: "italic", animationDelay: "0.3s" }}>
-            {weddingInfo.coupleNames}
+            {info.coupleNames}
           </h1>
           <div className="w-16 h-px my-4 animate-fadeIn" style={{ backgroundColor: "#a8d0bc", animationDelay: "0.6s" }} />
           <p className="text-xs tracking-[0.35em] uppercase text-white/60 animate-fadeIn" style={{ animationDelay: "0.7s" }}>
@@ -189,19 +190,21 @@ export function TimelineTheme3({ chapters }: Props) {
         </div>
       </div>
 
-      <GuestBook weddingId="demo-casova-osa-3" variant="light" sectionBg={BG} accentColor={ACC} cardsPerRow={4} />
+      <GuestBook weddingId={info.weddingId} apiUrl={info.apiUrl} variant="light" sectionBg={BG} accentColor={ACC} cardsPerRow={4} />
 
       <div className="border-t mx-8" style={{ borderColor: PRI + "15" }} />
       <footer className="py-16 text-center">
         <p className="text-3xl italic mb-3" style={{ fontFamily: "var(--font-cormorant)", color: PRI + "99" }}>
-          &ldquo;{weddingInfo.closingQuote}&rdquo;
+          &ldquo;{info.closingQuote}&rdquo;
         </p>
         <div className="w-8 h-px mx-auto my-4" style={{ backgroundColor: ACC }} />
         <p className="text-[10px] tracking-[0.4em] uppercase" style={{ color: PRI + "55" }}>
-          {weddingInfo.coupleNames} · {weddingInfo.date}
+          {info.coupleNames} · {info.date}
         </p>
         <p className="text-[10px] tracking-[0.3em] uppercase mt-1" style={{ color: PRI + "30" }}>
-          {weddingInfo.photographer}
+          {info.photographerUrl ? (
+            <a href={`https://${info.photographerUrl.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener noreferrer" className="hover:underline">{info.photographer}</a>
+          ) : info.photographer}
         </p>
       </footer>
 

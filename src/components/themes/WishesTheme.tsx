@@ -9,13 +9,15 @@
 import { useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { weddingInfo, AlbumChapter, WishPhoto, Comment } from "@/data/albumPhotos";
+import { AlbumChapter, WishPhoto, Comment } from "@/data/albumPhotos";
+import type { ThemeProps } from "@/themes/types";
+import { themeInfo } from "@/themes/info";
 import { Lightbox } from "@/components/Lightbox";
 import { Photo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
 
-type Props = { chapters: AlbumChapter<WishPhoto>[] };
+type Props = Omit<ThemeProps, "chapters"> & { chapters: AlbumChapter<WishPhoto>[] };
 
 function flatPhotos(chapters: AlbumChapter<WishPhoto>[]): Photo[] {
   return chapters.flatMap((c) => c.photos);
@@ -221,7 +223,7 @@ function ThoughtTrail({ color }: { color: string }) {
 }
 
 // ── PhotoCard ─────────────────────────────────────────────────────────────────
-function PhotoCard({ photo, index, onOpen }: { photo: WishPhoto; index: number; onOpen: (i: number) => void }) {
+function PhotoCard({ photo, index, onOpen, wishes = true }: { photo: WishPhoto; index: number; onOpen: (i: number) => void; wishes?: boolean }) {
   const [comments, setComments] = useState<(Comment & { isNew?: boolean })[]>(
     (photo.comments ?? []).map((c) => ({ ...c, isNew: false }))
   );
@@ -277,8 +279,8 @@ function PhotoCard({ photo, index, onOpen }: { photo: WishPhoto; index: number; 
         ))}
       </div>
 
-      {/* Add wish */}
-      <div className="mt-4">
+      {/* Add wish – jen v demu: přání k fotkám se zatím neukládají, v albu páru slouží vzkazník níže */}
+      {wishes && <div className="mt-4">
         {showForm ? (
           <form onSubmit={handleSubmit} className="flex flex-col gap-2" style={{ maxWidth: 360 }}>
             <input
@@ -313,14 +315,15 @@ function PhotoCard({ photo, index, onOpen }: { photo: WishPhoto; index: number; 
             <GhostCloud label={comments.length > 0 ? "Přidat další přání…" : "Být první, kdo popřeje…"} />
           </button>
         )}
-      </div>
+      </div>}
 
     </div>
   );
 }
 
 // ── Main page ─────────────────────────────────────────────────────────────────
-export function WishesTheme({ chapters }: Props) {
+export function WishesTheme({ chapters, wedding, apiUrl, heroSrc, heroPosition }: Props) {
+  const info = themeInfo(wedding, apiUrl, "demo-prani");
   const all = flatPhotos(chapters);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   let globalIndex = 0;
@@ -331,30 +334,30 @@ export function WishesTheme({ chapters }: Props) {
       {/* NAV */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-white/85 backdrop-blur-sm border-b border-rose-200/50">
         <div className="max-w-6xl mx-auto px-5 py-3 flex items-center justify-between gap-4 flex-wrap">
-          <Link href="/" className="hover:opacity-60 transition-opacity text-rose-700/60"
+          <Link href={info.live ? "#" : "/"} className="hover:opacity-60 transition-opacity text-rose-700/60"
             style={{ fontFamily: "var(--font-cormorant)", fontStyle: "italic", fontSize: "1.1rem" }}>
-            ← {weddingInfo.coupleNames}
+            ← {info.coupleNames}
           </Link>
-          <ThemeDropdown currentThemeId="prani" />
+          {!info.live && <ThemeDropdown currentThemeId="prani" />}
         </div>
       </nav>
 
       {/* HERO */}
       <div className="relative h-screen w-full overflow-hidden">
-        <Image src="/redlichovi/Redlichovi-04529.jpg" alt="Hero" fill className="object-cover" priority sizes="100vw"
-          style={{ objectPosition: "50% 22%" }} />
+        <Image src={heroSrc ?? "/redlichovi/Redlichovi-04529.jpg"} alt="Hero" fill className="object-cover" priority sizes="100vw"
+          style={{ objectPosition: heroSrc ? heroPosition ?? "50% 40%" : "50% 22%" }} />
         <div className="absolute inset-0 bg-gradient-to-b from-rose-950/50 via-rose-950/20 to-rose-950/75" />
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white px-4">
           <p className="text-xs tracking-[0.55em] uppercase mb-5 text-rose-200/70 animate-fadeIn" style={{ animationDelay: "0.2s" }}>
-            {weddingInfo.date}
+            {info.date}
           </p>
           <h1 className="text-6xl md:text-8xl lg:text-9xl font-light italic mb-4 drop-shadow-lg animate-fadeInUp"
             style={{ fontFamily: "var(--font-cormorant)", animationDelay: "0.4s" }}>
-            {weddingInfo.coupleNames}
+            {info.coupleNames}
           </h1>
           <HeartDivider />
           <p className="text-sm tracking-[0.3em] uppercase text-rose-100/70 mt-3 animate-fadeIn" style={{ animationDelay: "0.8s" }}>
-            {weddingInfo.tagline}
+            {info.tagline}
           </p>
           <p className="text-xs tracking-[0.2em] text-rose-200/45 mt-5 animate-fadeIn" style={{ animationDelay: "1s" }}>
             Popřejte novomanželům přímo k fotografii
@@ -387,12 +390,12 @@ export function WishesTheme({ chapters }: Props) {
               <div className="max-w-5xl mx-auto px-4 md:px-8">
                 <div className="flex flex-col gap-12 md:hidden">
                   {chapterPhotos.map(({ photo, index }) => (
-                    <PhotoCard key={photo.id} photo={photo} index={index} onOpen={setLightboxIndex} />
+                    <PhotoCard key={photo.id} photo={photo} index={index} onOpen={setLightboxIndex} wishes={!info.live} />
                   ))}
                 </div>
                 <div className="hidden md:grid grid-cols-2 gap-x-8 gap-y-14">
                   {chapterPhotos.map(({ photo, index }) => (
-                    <PhotoCard key={photo.id} photo={photo} index={index} onOpen={setLightboxIndex} />
+                    <PhotoCard key={photo.id} photo={photo} index={index} onOpen={setLightboxIndex} wishes={!info.live} />
                   ))}
                 </div>
               </div>
@@ -412,14 +415,16 @@ export function WishesTheme({ chapters }: Props) {
       {/* CLOSING */}
       <div className="bg-rose-900 text-white text-center py-20 px-6">
         <p className="text-3xl md:text-5xl font-light italic mb-5 text-rose-100" style={{ fontFamily: "var(--font-cormorant)" }}>
-          &ldquo;{weddingInfo.closingQuote}&rdquo;
+          &ldquo;{info.closingQuote}&rdquo;
         </p>
         <HeartDivider />
-        <p className="text-sm tracking-[0.35em] uppercase text-rose-300 mt-5">{weddingInfo.coupleNames} · {weddingInfo.date}</p>
-        <p className="text-xs tracking-[0.25em] uppercase text-rose-500 mt-2">{weddingInfo.photographer}</p>
+        <p className="text-sm tracking-[0.35em] uppercase text-rose-300 mt-5">{info.coupleNames} · {info.date}</p>
+        <p className="text-xs tracking-[0.25em] uppercase text-rose-500 mt-2">{info.photographerUrl ? (
+            <a href={`https://${info.photographerUrl.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener noreferrer" className="hover:underline">{info.photographer}</a>
+          ) : info.photographer}</p>
       </div>
 
-      <GuestBook weddingId="demo-prani" variant="rose" accentColor="#be185d" cardsPerRow={4} />
+      <GuestBook weddingId={info.weddingId} apiUrl={info.apiUrl} variant="rose" accentColor="#be185d" cardsPerRow={4} />
 
       {lightboxIndex !== null && (
         <Lightbox photos={all} currentIndex={lightboxIndex} onClose={() => setLightboxIndex(null)} onNavigate={setLightboxIndex} />
