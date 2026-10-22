@@ -4,8 +4,9 @@ import type { Metadata } from "next";
 import { TomasMisaSvetlo } from "@/components/themes/TomasMisaSvetlo";
 import { TomasMisaZlato } from "@/components/themes/TomasMisaZlato";
 import { TomasMisaLouka } from "@/components/themes/TomasMisaLouka";
+import { resolveTheme } from "@/themes/registry";
 import { LockScreen } from "@/components/lock/LockScreen";
-import { chaptersT176, chaptersT100, type TmChapter } from "@/data/tomasMisaPhotos";
+import { chaptersT176, chaptersT100 } from "@/data/tomasMisaPhotos";
 import { toWeddingContext, formatWeddingDate, type WeddingApiResponse } from "@/types/wedding";
 import { API_BASE, albumCookieName } from "@/lib/albumAccess";
 import { unlockAlbum } from "./actions";
@@ -13,7 +14,7 @@ import { fetchAlbumPhotos } from "@/lib/albumPhotos";
 import { PreEventPage } from "@/components/status/PreEventPage";
 import { AlbumClosedPage } from "@/components/status/AlbumClosedPage";
 
-// ── foto-sety mapované na motiv + data ────────────────────────────────────────
+// ── statické foto-sety (jen alba s výslovně nastaveným photoSetKey, např. tomasmisa13062026) ──
 
 const PHOTO_SETS = {
   "tm-svetlo-176": { chapters: chaptersT176, Component: TomasMisaSvetlo },
@@ -22,18 +23,6 @@ const PHOTO_SETS = {
 } as const;
 
 type PhotoSetKey = keyof typeof PHOTO_SETS;
-
-/** Motiv pro alba ze S3 podle templateId (tm-zlato*, tm-louka*, jinak Světlo). */
-function themeFor(templateId?: string): PhotoSetKey {
-  if (templateId?.startsWith("tm-zlato")) return "tm-zlato-100";
-  if (templateId?.startsWith("tm-louka")) return "tm-louka-50";
-  return "tm-svetlo-176";
-}
-
-function pickHero(chapters: TmChapter[]): string | undefined {
-  const all = chapters.flatMap((c) => c.photos);
-  return (all.find((p) => !p.portrait) ?? all[0])?.src;
-}
 
 // ── API fetch (server-side) ───────────────────────────────────────────────────
 
@@ -96,21 +85,22 @@ export default async function SlugPage(
     return <PreEventPage coupleNames={coupleNames} date={date} weddingId={data.id} apiUrl={apiUrl} />;
   }
 
-  // Fotky: 1) ze S3 (přes BE), 2) statický foto-set JEN když ho má album výslovně nastavený
-  // (photoSetKey, např. tomasmisa13062026). Jinak „připravujeme“ – nikdy cizí fotky.
+  // Fotky: 1) ze S3 (přes BE) → šablona podle templateId (THEMES registry),
+  //        2) statický foto-set JEN když ho má album výslovně nastavený (photoSetKey) – beze změny,
+  //        3) jinak „připravujeme“ – nikdy cizí fotky.
   const albumToken = (await cookies()).get(albumCookieName(slug))?.value;
-  const s3Chapters = await fetchAlbumPhotos(slug, albumToken);
+  const album = await fetchAlbumPhotos(slug, albumToken);
   const staticSet = data.photoSetKey && data.photoSetKey in PHOTO_SETS
     ? PHOTO_SETS[data.photoSetKey as PhotoSetKey] : null;
-  if (!s3Chapters && !staticSet) {
+  if (!album && !staticSet) {
     return <PreEventPage coupleNames={coupleNames} date={date} weddingId={data.id} apiUrl={apiUrl} />;
   }
-  const chapters = s3Chapters ?? staticSet!.chapters;
-  const Component = (staticSet ?? PHOTO_SETS[themeFor(data.templateId)]).Component;
-  // Alba ze S3 mají vlastní úvodní fotku (první na šířku), statické sety svou výchozí.
-  const heroSrc = s3Chapters ? pickHero(s3Chapters) : undefined;
-
   const wedding = toWeddingContext(data);
 
-  return <Component chapters={chapters} wedding={wedding} apiUrl={apiUrl} heroSrc={heroSrc} />;
+  if (album) {
+    const { Component } = resolveTheme(data.templateId);
+    return <Component chapters={album.chapters} wedding={wedding} apiUrl={apiUrl} heroSrc={album.heroSrc} />;
+  }
+  const { Component, chapters } = staticSet!;
+  return <Component chapters={chapters} wedding={wedding} apiUrl={apiUrl} />;
 }
