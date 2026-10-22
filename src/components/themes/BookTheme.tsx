@@ -2,7 +2,10 @@
 
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import Image from "next/image";
-import { Chapter, Photo, weddingInfo } from "@/data/photos";
+import { Chapter, Photo } from "@/data/photos";
+import type { FlexibleThemeProps } from "@/themes/types";
+import { themeInfo, galleryPhotos } from "@/themes/info";
+import { ThemeInfoProvider, useThemeInfo } from "@/themes/ThemeInfoContext";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
 import { GiftThanks } from "@/components/GiftThanks";
@@ -144,6 +147,7 @@ function PageView({
   pageNumber: number;
   onPhotoClick: (idx: number) => void;
 }) {
+  const info = useThemeInfo();
   if (!page) {
     return <div className="w-full h-full bg-[#f5f0e8]" />;
   }
@@ -173,10 +177,10 @@ function PageView({
           Svatební fotoknihovna
         </p>
         <h1 className="text-3xl text-stone-800 leading-tight" style={{ fontFamily: "var(--font-playfair)" }}>
-          {weddingInfo.coupleNames}
+          {info.coupleNames}
         </h1>
         <p className="text-[10px] text-stone-500 tracking-widest mt-3" style={{ fontFamily: "var(--font-lato)" }}>
-          {weddingInfo.date}
+          {info.date}
         </p>
         <div className="w-10 h-px bg-amber-400 mt-6" />
       </div>
@@ -187,11 +191,11 @@ function PageView({
     return (
       <div className="w-full h-full flex flex-col items-center justify-center text-center px-8 bg-[#fdfaf5] select-none">
         <p className="text-xl text-stone-700 italic leading-relaxed" style={{ fontFamily: "var(--font-playfair)" }}>
-          &ldquo;{weddingInfo.closingQuote}&rdquo;
+          &ldquo;{info.closingQuote}&rdquo;
         </p>
         <div className="w-10 h-px bg-amber-400 my-6" />
         <p className="text-[9px] text-stone-400 tracking-widest uppercase" style={{ fontFamily: "var(--font-lato)" }}>
-          {weddingInfo.photographer}
+          {info.photographer}
         </p>
       </div>
     );
@@ -213,7 +217,8 @@ function PageView({
 
 const SPINE = 14;
 
-export function BookTheme({ chapters }: Props) {
+function BookThemeView({ chapters }: Props) {
+  const info = useThemeInfo();
   const pages = useMemo(() => buildPages(chapters), [chapters]);
   const allPhotos = useMemo(() => chapters.flatMap((ch) => ch.photos), [chapters]);
 
@@ -334,9 +339,9 @@ export function BookTheme({ chapters }: Props) {
       <nav className="fixed top-0 inset-x-0 z-50 bg-stone-900/96 backdrop-blur-sm border-b border-stone-700/50">
         <div className="max-w-5xl mx-auto px-5 py-3 flex items-center justify-between gap-4">
           <span className="text-lg text-stone-200 tracking-wide" style={{ fontFamily: "var(--font-playfair)" }}>
-            {weddingInfo.coupleNames}
+            {info.coupleNames}
           </span>
-          <ThemeDropdown currentThemeId="kniha" variant="dark" />
+          {!info.live && <ThemeDropdown currentThemeId="kniha" variant="dark" />}
         </div>
       </nav>
 
@@ -562,15 +567,23 @@ export function BookTheme({ chapters }: Props) {
           </p>
           <div className="h-px flex-1 bg-amber-600/30" />
         </div>
-        <GiftThanks weddingId="demo-kniha" accentColor="#92400e" textColor="#1c1917" />
+        <GiftThanks weddingId={info.weddingId} weddingSlug={info.weddingSlug} apiUrl={info.apiUrl} defaultText={info.thanksforgifts} accentColor="#92400e" textColor="#1c1917" />
       </div>
 
-      <GuestBook weddingId="demo-kniha" variant="light" accentColor="#92400e" sectionBg="#f5efe6" cardsPerRow={4} />
+      <GuestBook weddingId={info.weddingId} apiUrl={info.apiUrl} variant="light" accentColor="#92400e" sectionBg="#f5efe6" cardsPerRow={4} />
 
       {lightboxIdx !== null && (
-        <Lightbox photos={allPhotos.map(p => ({ ...p, caption: undefined }))} currentIndex={lightboxIdx}
+        <Lightbox photos={galleryPhotos(allPhotos, info.live)} currentIndex={lightboxIdx}
           onClose={() => setLightboxIdx(null)} onNavigate={setLightboxIdx} />
       )}
     </div>
+  );
+}
+
+export function BookTheme({ chapters, wedding, apiUrl }: FlexibleThemeProps) {
+  return (
+    <ThemeInfoProvider value={themeInfo(wedding, apiUrl, "demo-kniha")}>
+      <BookThemeView chapters={chapters} />
+    </ThemeInfoProvider>
   );
 }
