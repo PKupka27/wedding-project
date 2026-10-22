@@ -7,7 +7,10 @@
 
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import Image from "next/image";
-import { Chapter, Photo, weddingInfo } from "@/data/photos";
+import { Chapter, Photo } from "@/data/photos";
+import type { FlexibleThemeProps } from "@/themes/types";
+import { themeInfo, galleryPhotos } from "@/themes/info";
+import { ThemeInfoProvider, useThemeInfo } from "@/themes/ThemeInfoContext";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
 import { GiftThanks } from "@/components/GiftThanks";
@@ -259,6 +262,7 @@ function HeartDivider() {
 // ── Page views ────────────────────────────────────────────────────────────────
 
 function CoverPage() {
+  const info = useThemeInfo();
   return (
     <div className="w-full h-full flex flex-col items-center justify-center relative select-none"
       style={{ backgroundColor: PAGE_BG }}>
@@ -283,12 +287,12 @@ function CoverPage() {
         </p>
         <h1 className="text-2xl leading-tight italic"
           style={{ fontFamily: "var(--font-playfair)", color: TEXT }}>
-          {weddingInfo.coupleNames}
+          {info.coupleNames}
         </h1>
         <HeartDivider />
         <p className="text-[9px] tracking-[0.35em]"
           style={{ color: TEXT, opacity: 0.38, fontFamily: "var(--font-lato)" }}>
-          {weddingInfo.date}
+          {info.date}
         </p>
       </div>
     </div>
@@ -539,6 +543,7 @@ function Photos3Page({ page, onPhotoClick }: {
 }
 
 function DecoPage({ page }: { page: Extract<BookPage3, { kind: "deco" }> }) {
+  const info = useThemeInfo();
   const isRose = page.decoType === "floral" || page.decoType === "hearts";
   const accent = isRose ? ROSE : GOLD;
   return (
@@ -585,7 +590,7 @@ function DecoPage({ page }: { page: Extract<BookPage3, { kind: "deco" }> }) {
         {/* Couple name */}
         <p className="text-[8px] tracking-[0.45em] uppercase"
           style={{ color: accent, opacity: 0.5, fontFamily: "var(--font-lato)" }}>
-          {weddingInfo.coupleNames}
+          {info.coupleNames}
         </p>
       </div>
     </div>
@@ -593,6 +598,7 @@ function DecoPage({ page }: { page: Extract<BookPage3, { kind: "deco" }> }) {
 }
 
 function EndPage() {
+  const info = useThemeInfo();
   return (
     <div className="w-full h-full flex flex-col items-center justify-center relative select-none"
       style={{ backgroundColor: PAGE_BG }}>
@@ -605,12 +611,12 @@ function EndPage() {
         <HeartsDecor />
         <p className="text-sm leading-relaxed italic"
           style={{ fontFamily: "var(--font-cormorant)", color: TEXT, opacity: 0.65 }}>
-          &ldquo;{weddingInfo.closingQuote}&rdquo;
+          &ldquo;{info.closingQuote}&rdquo;
         </p>
         <HeartDivider />
         <p className="text-[8px] tracking-[0.32em] uppercase"
           style={{ color: TEXT, opacity: 0.30, fontFamily: "var(--font-lato)" }}>
-          {weddingInfo.coupleNames} · {weddingInfo.date}
+          {info.coupleNames} · {info.date}
         </p>
       </div>
     </div>
@@ -670,7 +676,8 @@ function PageView3({
 
 const SPINE = 14;
 
-export function BookTheme3({ chapters }: Props) {
+function BookTheme3View({ chapters }: Props) {
+  const info = useThemeInfo();
   const pages     = useMemo(() => buildPages(chapters), [chapters]);
   const allPhotos = useMemo(() => chapters.flatMap((ch) => ch.photos), [chapters]);
 
@@ -781,9 +788,9 @@ export function BookTheme3({ chapters }: Props) {
         <div className="max-w-5xl mx-auto px-5 py-3 flex items-center justify-between gap-4">
           <span className="text-base tracking-wide italic"
             style={{ fontFamily: "var(--font-playfair)", color: TEXT, opacity: 0.72 }}>
-            {weddingInfo.coupleNames}
+            {info.coupleNames}
           </span>
-          <ThemeDropdown currentThemeId="kniha-3" />
+          {!info.live && <ThemeDropdown currentThemeId="kniha-3" />}
         </div>
       </nav>
 
@@ -955,15 +962,23 @@ export function BookTheme3({ chapters }: Props) {
           </p>
           <div className="h-px flex-1" style={{ backgroundColor: `${ROSE}30` }} />
         </div>
-        <GiftThanks weddingId="demo-kniha-3" accentColor={ROSE} textColor={TEXT} />
+        <GiftThanks weddingId={info.weddingId} weddingSlug={info.weddingSlug} apiUrl={info.apiUrl} defaultText={info.thanksforgifts} accentColor={ROSE} textColor={TEXT} />
       </div>
 
-      <GuestBook weddingId="demo-kniha-3" variant="light" accentColor={ROSE} sectionBg="#f0e8de" cardsPerRow={4} />
+      <GuestBook weddingId={info.weddingId} apiUrl={info.apiUrl} variant="light" accentColor={ROSE} sectionBg="#f0e8de" cardsPerRow={4} />
 
       {lightboxIdx !== null && (
-        <Lightbox photos={allPhotos.map(p => ({ ...p, caption: undefined }))} currentIndex={lightboxIdx}
+        <Lightbox photos={galleryPhotos(allPhotos, info.live)} currentIndex={lightboxIdx}
           onClose={() => setLightboxIdx(null)} onNavigate={setLightboxIdx} />
       )}
     </div>
+  );
+}
+
+export function BookTheme3({ chapters, wedding, apiUrl }: FlexibleThemeProps) {
+  return (
+    <ThemeInfoProvider value={themeInfo(wedding, apiUrl, "demo-kniha-3")}>
+      <BookTheme3View chapters={chapters} />
+    </ThemeInfoProvider>
   );
 }

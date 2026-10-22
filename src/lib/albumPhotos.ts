@@ -23,6 +23,8 @@ export interface AlbumData {
   heroPhotoId?: string;
   /** src titulní fotky: zvolená (heroPhotoId), jinak první na šířku */
   heroSrc?: string;
+  /** ohnisko titulní fotky (objectPosition) */
+  heroPosition?: string;
 }
 
 export function toAlbumData(api: { chapters: ApiChapter[]; heroPhotoId?: string | null }): AlbumData | null {
@@ -41,7 +43,7 @@ export function toAlbumData(api: { chapters: ApiChapter[]; heroPhotoId?: string 
   if (!chapters.length) return null;
   const all = chapters.flatMap((c) => c.photos);
   const hero = (api.heroPhotoId && all.find((p) => p.id === api.heroPhotoId)) || all.find((p) => !p.portrait) || all[0];
-  return { chapters, heroPhotoId: api.heroPhotoId ?? undefined, heroSrc: hero?.src };
+  return { chapters, heroPhotoId: api.heroPhotoId ?? undefined, heroSrc: hero?.src, heroPosition: hero?.objectPosition };
 }
 
 export async function fetchAlbumPhotos(slug: string, albumToken?: string): Promise<AlbumData | null> {
