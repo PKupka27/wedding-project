@@ -8,13 +8,15 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { weddingInfo, AlbumChapter, WishPhoto } from "@/data/albumPhotos";
+import { AlbumChapter, WishPhoto } from "@/data/albumPhotos";
+import type { ThemeProps } from "@/themes/types";
+import { themeInfo } from "@/themes/info";
 import { Lightbox } from "@/components/Lightbox";
 import { Photo } from "@/data/photos";
 import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { GuestBook } from "@/components/GuestBook";
 
-type Props = { chapters: AlbumChapter<WishPhoto>[] };
+type Props = Omit<ThemeProps, "chapters"> & { chapters: AlbumChapter<WishPhoto>[] };
 
 const ACCENT = "#7c5c3e";
 const ACCENT_BG = "#f8f2ea";
@@ -94,7 +96,8 @@ function PhotoCard({ photo, index, onOpen }: { photo: WishPhoto; index: number; 
 }
 
 // ── Main theme ────────────────────────────────────────────────────────────────
-export function WishCardsTheme({ chapters }: Props) {
+export function WishCardsTheme({ chapters, wedding, apiUrl, heroSrc, heroPosition }: Props) {
+  const info = themeInfo(wedding, apiUrl, "demo-hostovnicek");
   const all = flatPhotos(chapters);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   let globalIndex = 0;
@@ -105,26 +108,26 @@ export function WishCardsTheme({ chapters }: Props) {
       {/* ── NAV ──────────────────────────────────────────────────────────── */}
       <nav className="fixed top-0 left-0 right-0 z-50 backdrop-blur-sm border-b border-stone-200/60" style={{ backgroundColor: ACCENT_BG + "ee" }}>
         <div className="max-w-6xl mx-auto px-5 py-3 flex items-center justify-between gap-4 flex-wrap">
-          <Link href="/" className="hover:opacity-60 transition-opacity"
+          <Link href={info.live ? "#" : "/"} className="hover:opacity-60 transition-opacity"
             style={{ color: ACCENT, fontFamily: "var(--font-playfair)", fontStyle: "italic", fontSize: "1.1rem" }}>
-            ← {weddingInfo.coupleNames}
+            ← {info.coupleNames}
           </Link>
-          <ThemeDropdown currentThemeId="hostovnicek" />
+          {!info.live && <ThemeDropdown currentThemeId="hostovnicek" />}
         </div>
       </nav>
 
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <div className="relative h-screen w-full overflow-hidden">
-        <Image src="/redlichovi/Redlichovi-02707.jpg" alt="Hero" fill className="object-cover" priority sizes="100vw"
-          style={{ objectPosition: "50% 30%" }} />
+        <Image src={heroSrc ?? "/redlichovi/Redlichovi-02707.jpg"} alt="Hero" fill className="object-cover" priority sizes="100vw"
+          style={{ objectPosition: heroSrc ? heroPosition ?? "50% 40%" : "50% 30%" }} />
         <div className="absolute inset-0" style={{ background: "linear-gradient(to bottom,rgba(50,30,10,.55) 0%,rgba(50,30,10,.15) 45%,rgba(50,30,10,.70) 100%)" }} />
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white px-6">
           <p className="text-xs tracking-[0.6em] uppercase mb-4 animate-fadeIn" style={{ color: "#e8c99a", animationDelay: "0.2s" }}>
-            {weddingInfo.date}
+            {info.date}
           </p>
           <h1 className="text-5xl md:text-7xl lg:text-8xl font-normal italic mb-5 drop-shadow-xl animate-fadeInUp"
             style={{ fontFamily: "var(--font-playfair)", animationDelay: "0.4s" }}>
-            {weddingInfo.coupleNames}
+            {info.coupleNames}
           </h1>
           <div className="flex items-center gap-3 animate-fadeIn" style={{ animationDelay: "0.7s" }}>
             <div className="h-px w-10" style={{ backgroundColor: "#e8c99a" }} />
@@ -195,7 +198,7 @@ export function WishCardsTheme({ chapters }: Props) {
       {/* ── CLOSING ──────────────────────────────────────────────────────── */}
       <div className="py-20 text-center px-6" style={{ backgroundColor: "#3c2310" }}>
         <p className="text-3xl md:text-5xl font-normal italic mb-5" style={{ color: "#e8c99a", fontFamily: "var(--font-playfair)" }}>
-          &ldquo;{weddingInfo.closingQuote}&rdquo;
+          &ldquo;{info.closingQuote}&rdquo;
         </p>
         <div className="flex items-center justify-center gap-3 mb-5">
           <div className="h-px w-12" style={{ backgroundColor: "#e8c99a50" }} />
@@ -203,14 +206,16 @@ export function WishCardsTheme({ chapters }: Props) {
           <div className="h-px w-12" style={{ backgroundColor: "#e8c99a50" }} />
         </div>
         <p className="text-sm tracking-[0.35em] uppercase" style={{ color: "#e8c99a99" }}>
-          {weddingInfo.coupleNames} · {weddingInfo.date}
+          {info.coupleNames} · {info.date}
         </p>
         <p className="text-xs tracking-[0.25em] uppercase mt-2" style={{ color: "#e8c99a55" }}>
-          {weddingInfo.photographer}
+          {info.photographerUrl ? (
+            <a href={`https://${info.photographerUrl.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener noreferrer" className="hover:underline">{info.photographer}</a>
+          ) : info.photographer}
         </p>
       </div>
 
-      <GuestBook weddingId="demo-hostovnicek" variant="light" sectionBg="#fdf8f2" accentColor="#7c5c3e" cardsPerRow={4} />
+      <GuestBook weddingId={info.weddingId} apiUrl={info.apiUrl} variant="light" sectionBg="#fdf8f2" accentColor="#7c5c3e" cardsPerRow={4} />
 
       {lightboxIndex !== null && (
         <Lightbox photos={all} currentIndex={lightboxIndex} onClose={() => setLightboxIndex(null)} onNavigate={setLightboxIndex} />

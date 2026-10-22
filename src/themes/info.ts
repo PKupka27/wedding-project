@@ -6,21 +6,23 @@ import { weddingInfo } from "@/data/photos";
  * s `wedding` z BE se použijí skutečné údaje, bez něj demo (Adam & Eva) – demo stránky
  * /album?t=… tak zůstávají beze změny.
  */
-export function themeInfo(wedding: WeddingContext | undefined, apiUrl: string | undefined, demoId: string) {
+type DemoInfo = { coupleNames: string; bride: string; groom: string; date: string; siteTitle: string; tagline: string; closingQuote: string; photographer: string };
+
+export function themeInfo(wedding: WeddingContext | undefined, apiUrl: string | undefined, demoId: string, demo: DemoInfo = weddingInfo) {
   const live = Boolean(wedding && apiUrl);
-  const coupleNames = wedding?.coupleNames ?? weddingInfo.coupleNames;
-  const [first, second] = wedding ? splitCouple(wedding.coupleNames) : [weddingInfo.groom, weddingInfo.bride];
+  const coupleNames = wedding?.coupleNames ?? demo.coupleNames;
+  const [first, second] = wedding ? splitCouple(wedding.coupleNames) : [demo.groom, demo.bride];
   return {
     live,
     coupleNames,
     /** první a druhé jméno (pro šablony, které je sázejí zvlášť) */
     first,
     second,
-    date: wedding?.date ?? weddingInfo.date,
-    siteTitle: weddingInfo.siteTitle,
-    tagline: weddingInfo.tagline,
-    closingQuote: wedding?.closingQuote || weddingInfo.closingQuote,
-    photographer: wedding ? wedding.photographerName ?? "" : weddingInfo.photographer,
+    date: wedding?.date ?? demo.date,
+    siteTitle: demo.siteTitle,
+    tagline: demo.tagline,
+    closingQuote: wedding?.closingQuote || demo.closingQuote,
+    photographer: wedding ? wedding.photographerName ?? "" : demo.photographer,
     photographerUrl: wedding?.photographerUrl,
     thanksforgifts: wedding?.thanksforgifts,
     /** id pro vzkazník / poděkování: skutečné id svatby, v demu lokální demo klíč */
