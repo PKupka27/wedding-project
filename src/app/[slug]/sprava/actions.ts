@@ -115,3 +115,54 @@ export async function deletePhoto(slug: string, photoId: string) {
   revalidatePath(`/${slug}/sprava`);
   revalidatePath(`/${slug}`);
 }
+
+// ── Uspořádání alba (Arrange) – autosave z klienta, BE wedding-be !13 ────────
+
+export type ArrangeResult<T = unknown> = { ok: true; data: T } | { ok: false; error: string };
+
+async function arrangeCall<T>(slug: string, path: string, method: string, body: unknown): Promise<ArrangeResult<T>> {
+  let r: Response;
+  try {
+    r = await adminFetch(slug, path, { method, body: JSON.stringify(body) });
+  } catch {
+    return { ok: false, error: "Server je nedostupný." };
+  }
+  if (r.status === 401) return { ok: false, error: "Přihlášení vypršelo, zadejte PIN znovu." };
+  if (!r.ok) {
+    const b = await r.json().catch(() => null);
+    return { ok: false, error: b?.message ?? b?.detail ?? `Uložení se nezdařilo (${r.status}).` };
+  }
+  // Bez revalidatePath: /[slug] se renderuje dynamicky (no-store), a revalidace by
+  // přerenderovala i /sprava → remount boardu uprostřed úprav.
+  return { ok: true, data: (await r.json().catch(() => null)) as T };
+}
+
+export type ChapterInput = { id?: string; title: string; subtitle?: string };
+export type SavedChapter = { id: string; title: string; subtitle?: string | null };
+
+export async function arrangeChapters(slug: string, chapters: ChapterInput[]) {
+  return arrangeCall<SavedChapter[]>(slug, "/chapters", "PUT", chapters);
+}
+
+export async function arrangeOrder(slug: string, items: { id: string; chapter: string }[]) {
+  return arrangeCall(slug, "/photos/order", "PUT", items);
+}
+
+export async function arrangePhoto(slug: string, photoId: string, patch: { caption?: string; chapter?: string; objectPosition?: string }) {
+  return arrangeCall(slug, `/photos/${encodeURIComponent(photoId)}`, "PATCH", patch);
+}
+
+export async function arrangeAlbum(slug: string, patch: { templateId?: string; heroPhotoId?: string }) {
+  return arrangeCall<{ templateId: string; heroPhotoId: string | null }>(slug, "/album", "PATCH", patch);
+}
+
+export async function arrangeDeletePhoto(slug: string, photoId: string): Promise<ArrangeResult<null>> {
+  let r: Response;
+  try {
+    r = await adminFetch(slug, `/photos/${encodeURIComponent(photoId)}`, { method: "DELETE" });
+  } catch {
+    return { ok: false, error: "Server je nedostupný." };
+  }
+  if (!r.ok && r.status !== 404) return { ok: false, error: "Fotku se nepodařilo smazat." };
+  return { ok: true, data: null };
+}

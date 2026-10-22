@@ -11,9 +11,10 @@ type Actions = {
     Promise<{ ok: boolean; error?: string }>;
 };
 
-const CHAPTERS = [
-  ["pripravy", "Přípravy"], ["obrad", "Obřad"], ["portrety", "Portréty"], ["hostina", "Hostina"], ["vecer", "Večer"],
-] as const;
+const DEFAULT_CHAPTERS = [
+  { id: "pripravy", title: "Přípravy" }, { id: "obrad", title: "Obřad" }, { id: "portrety", title: "Portréty" },
+  { id: "hostina", title: "Hostina" }, { id: "vecer", title: "Večer" },
+];
 
 /** Zmenší fotku v prohlížeči (JPEG), aby se nenahrávaly 20MB originály. */
 async function resize(file: File, max: number, quality: number) {
@@ -32,9 +33,9 @@ async function put(url: string, blob: Blob) {
   if (!r.ok) throw new Error(`S3 ${r.status}`);
 }
 
-export function PhotoUploader({ uploadUrl, register }: Actions) {
+export function PhotoUploader({ uploadUrl, register, chapters = DEFAULT_CHAPTERS }: Actions & { chapters?: { id: string; title: string }[] }) {
   const router = useRouter();
-  const [chapter, setChapter] = useState<string>("obrad");
+  const [chapter, setChapter] = useState<string>(chapters[0]?.id ?? "obrad");
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,7 +71,7 @@ export function PhotoUploader({ uploadUrl, register }: Actions) {
           Kapitola{" "}
           <select value={chapter} onChange={(e) => setChapter(e.target.value)}
             className="ml-1 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm">
-            {CHAPTERS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            {chapters.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
           </select>
         </label>
         <label className="cursor-pointer rounded-full bg-stone-800 px-4 py-2 text-sm text-white hover:bg-stone-700">

@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
-import { adminFetch, deletePhoto, login, logout, photoUploadUrl, registerPhoto, saveSettings, setMessageApproved } from "./actions";
+import {
+  adminFetch, arrangeAlbum, arrangeChapters, arrangeDeletePhoto, arrangeOrder, arrangePhoto,
+  login, logout, photoUploadUrl, registerPhoto, saveSettings, setMessageApproved,
+} from "./actions";
+import { ArrangeBoard, type BoardChapter } from "@/components/sprava/ArrangeBoard";
 import { PhotoUploader } from "@/components/sprava/PhotoUploader";
 import { PinLogin, SettingsForm } from "@/components/sprava/SpravaForms";
 
@@ -10,11 +14,21 @@ type Overview = {
   slug: string; partner1Name: string; partner2Name: string; weddingDate?: string;
   passwordProtected: boolean; audioBackgroundUrl?: string; closingQuote?: string;
 };
-type Photo = { id: string; src: string; thumb?: string };
 type Msg = { id: string; author: string; text: string; createdAt: string; photos: string[]; approved: boolean };
 
-export default async function SpravaPage({ params }: { params: Promise<{ slug: string }> }) {
+const TABS = [
+  { id: "fotky", label: "Fotky a uspořádání" },
+  { id: "nastaveni", label: "Nastavení" },
+  { id: "vzkazy", label: "Vzkazy" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+
+export default async function SpravaPage({ params, searchParams }: {
+  params: Promise<{ slug: string }>; searchParams: Promise<{ tab?: string }>;
+}) {
   const { slug } = await params;
+  const tabParam = (await searchParams).tab;
+  const tab: Tab = TABS.some((t) => t.id === tabParam) ? (tabParam as Tab) : "fotky";
 
   let res: Response | null = null;
   try { res = await adminFetch(slug, ""); } catch { res = null; }
@@ -26,9 +40,17 @@ export default async function SpravaPage({ params }: { params: Promise<{ slug: s
     return <Shell><PinLogin action={login.bind(null, slug)} /></Shell>;
   }
   const ov: Overview = await res.json();
-  const photoChapters: { id: string; photos: Photo[] }[] = await adminFetch(slug, "/photos")
-    .then((r) => (r.ok ? r.json() : { chapters: [] })).then((d) => d.chapters ?? []).catch(() => []);
-  const msgs: Msg[] = await adminFetch(slug, "/messages").then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  const photos: { chapters: BoardChapter[]; heroPhotoId?: string | null } = tab === "fotky"
+    ? await adminFetch(slug, "/photos").then((r) => (r.ok ? r.json() : { chapters: [] })).catch(() => ({ chapters: [] }))
+    : { chapters: [] };
+  const album: { templateId?: string } = tab === "fotky"
+    ? await adminFetch(slug, "/album").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+    : {};
+  const msgs: Msg[] = tab === "vzkazy"
+    ? await adminFetch(slug, "/messages").then((r) => (r.ok ? r.json() : [])).catch(() => [])
+    : [];
+  // remount boardu jen když se změní sada fotek / kapitol na serveru (upload, smazání)
+  const boardKey = photos.chapters.map((c) => c.id + ":" + c.photos.map((p) => p.id).join(",")).join("|");
 
   return (
     <Shell>
@@ -47,6 +69,16 @@ export default async function SpravaPage({ params }: { params: Promise<{ slug: s
         </div>
       </header>
 
+      <nav aria-label="Sekce správy" className="mb-8 flex gap-1 rounded-full bg-white p-1 text-sm shadow-sm">
+        {TABS.map((t) => (
+          <a key={t.id} href={`?tab=${t.id}`} aria-current={tab === t.id ? "page" : undefined}
+            className={`flex-1 rounded-full px-4 py-2 text-center ${tab === t.id ? "bg-stone-800 text-white" : "text-stone-600 hover:bg-stone-100"}`}>
+            {t.label}
+          </a>
+        ))}
+      </nav>
+
+      {tab === "nastaveni" && (
       <section className="mb-12 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="nastaveni">
         <h2 id="nastaveni" className="mb-4 text-lg font-medium text-stone-800">Nastavení</h2>
         <SettingsForm
@@ -56,29 +88,25 @@ export default async function SpravaPage({ params }: { params: Promise<{ slug: s
           closingQuote={ov.closingQuote ?? ""}
         />
       </section>
+      )}
 
-      <section className="mb-12 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="fotky">
-        <h2 id="fotky" className="mb-1 text-lg font-medium text-stone-800">Fotky alba</h2>
-        <p className="mb-5 text-sm text-stone-500">Fotky se ukládají soukromě a zobrazí se jen v albu. Před nahráním je zmenšíme na 2560 px.</p>
-        <PhotoUploader uploadUrl={photoUploadUrl.bind(null, slug)} register={registerPhoto.bind(null, slug)} />
-        {photoChapters.map((c) => (
-          <div key={c.id} className="mt-6">
-            <p className="mb-2 text-xs uppercase tracking-[0.2em] text-stone-500">{c.id} · {c.photos.length}</p>
-            <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-              {c.photos.map((p) => (
-                <li key={p.id} className="group relative">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.thumb ?? p.src} alt="" className="aspect-square w-full rounded-lg object-cover" loading="lazy" />
-                  <form action={deletePhoto.bind(null, slug, p.id)} className="absolute right-1 top-1">
-                    <button aria-label="Smazat fotku" className="rounded-full bg-white/90 px-2 text-xs text-stone-700 shadow hover:bg-red-50 hover:text-red-700">✕</button>
-                  </form>
-                </li>
-              ))}
-            </ul>
+      {tab === "fotky" && (
+        <section className="mb-12 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="fotky">
+          <h2 id="fotky" className="mb-1 text-lg font-medium text-stone-800">Fotky alba</h2>
+          <p className="mb-5 text-sm text-stone-500">Fotky se ukládají soukromě a zobrazí se jen v albu. Před nahráním je zmenšíme na 2560 px.</p>
+          <PhotoUploader uploadUrl={photoUploadUrl.bind(null, slug)} register={registerPhoto.bind(null, slug)}
+            chapters={photos.chapters.map((c) => ({ id: c.id, title: c.title }))} />
+          <div className="mt-10">
+            <ArrangeBoard key={boardKey} slug={slug}
+              initialChapters={photos.chapters} initialHeroPhotoId={photos.heroPhotoId} initialTemplateId={album.templateId}
+              saveChapters={arrangeChapters.bind(null, slug)} saveOrder={arrangeOrder.bind(null, slug)}
+              savePhoto={arrangePhoto.bind(null, slug)} saveAlbum={arrangeAlbum.bind(null, slug)}
+              deletePhoto={arrangeDeletePhoto.bind(null, slug)} />
           </div>
-        ))}
-      </section>
+        </section>
+      )}
 
+      {tab === "vzkazy" && (
       <section className="rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="vzkazy">
         <h2 id="vzkazy" className="mb-1 text-lg font-medium text-stone-800">Vzkazy od hostů</h2>
         <p className="mb-5 text-sm text-stone-500">Skryté vzkazy hosté neuvidí. Kdykoli je můžete znovu zobrazit.</p>
@@ -112,6 +140,7 @@ export default async function SpravaPage({ params }: { params: Promise<{ slug: s
           ))}
         </ul>
       </section>
+      )}
     </Shell>
   );
 }
