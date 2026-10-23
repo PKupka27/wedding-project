@@ -29,7 +29,7 @@ async function resize(file: File, max: number, quality: number) {
 }
 
 async function put(url: string, blob: Blob) {
-  const r = await fetch(url, { method: "PUT", body: blob, headers: { "Content-Type": "image/jpeg" } });
+  const r = await fetch(url, { method: "PUT", body: blob, headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=31536000, immutable" } });
   if (!r.ok) throw new Error(`S3 ${r.status}`);
 }
 
