@@ -6,6 +6,8 @@ import {
 import { ArrangeBoard, type BoardChapter } from "@/components/sprava/ArrangeBoard";
 import { PhotoUploader } from "@/components/sprava/PhotoUploader";
 import { PinLogin, SettingsForm } from "@/components/sprava/SpravaForms";
+import { AnniversaryTab, type AnniversaryAdmin } from "@/components/sprava/AnniversaryTab";
+import { ANNIVERSARY_ENABLED } from "@/lib/anniversary";
 
 export const metadata: Metadata = { title: "Správa alba", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -16,19 +18,21 @@ type Overview = {
 };
 type Msg = { id: string; author: string; text: string; createdAt: string; photos: string[]; approved: boolean };
 
-const TABS = [
+const BASE_TABS = [
   { id: "fotky", label: "Fotky a uspořádání" },
   { id: "nastaveni", label: "Nastavení" },
   { id: "vzkazy", label: "Vzkazy" },
 ] as const;
-type Tab = (typeof TABS)[number]["id"];
+// Záložka Výročí jen při zapnutém feature flagu (NEXT_PUBLIC_ANNIVERSARY_ENABLED), jinak se UI nemění.
+const TABS = ANNIVERSARY_ENABLED ? ([...BASE_TABS, { id: "vyroci", label: "Výročí" }] as const) : BASE_TABS;
+type Tab = (typeof BASE_TABS)[number]["id"] | "vyroci";
 
 export default async function SpravaPage({ params, searchParams }: {
   params: Promise<{ slug: string }>; searchParams: Promise<{ tab?: string }>;
 }) {
   const { slug } = await params;
   const tabParam = (await searchParams).tab;
-  const tab: Tab = TABS.some((t) => t.id === tabParam) ? (tabParam as Tab) : "fotky";
+  const tab: Tab = (TABS as readonly { id: string }[]).some((t) => t.id === tabParam) ? (tabParam as Tab) : "fotky";
 
   let res: Response | null = null;
   try { res = await adminFetch(slug, ""); } catch { res = null; }
@@ -49,6 +53,13 @@ export default async function SpravaPage({ params, searchParams }: {
   const msgs: Msg[] = tab === "vzkazy"
     ? await adminFetch(slug, "/messages").then((r) => (r.ok ? r.json() : [])).catch(() => [])
     : [];
+  let anniversary: AnniversaryAdmin | null = null;
+  let anniversaryUnavailable = false;
+  if (tab === "vyroci") {
+    const r = await adminFetch(slug, "/anniversary").catch(() => null);
+    if (r?.ok) anniversary = await r.json();
+    else anniversaryUnavailable = true;
+  }
   // remount boardu jen když se změní sada fotek / kapitol na serveru (upload, smazání)
   const boardKey = photos.chapters.map((c) => c.id + ":" + c.photos.map((p) => p.id).join(",")).join("|");
 
@@ -104,6 +115,10 @@ export default async function SpravaPage({ params, searchParams }: {
               deletePhoto={arrangeDeletePhoto.bind(null, slug)} />
           </div>
         </section>
+      )}
+
+      {tab === "vyroci" && (
+        <AnniversaryTab slug={slug} data={anniversary} unavailable={anniversaryUnavailable} />
       )}
 
       {tab === "vzkazy" && (

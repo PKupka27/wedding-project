@@ -7,6 +7,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { compressImage, blobToDataUrl } from "@/lib/compressImage";
+import { AnniversaryOptIn } from "@/components/anniversary/AnniversaryOptIn";
 
 export interface GuestBookMessage {
   id: string;
@@ -375,6 +376,9 @@ export function GuestBook({ weddingId, apiUrl, variant = "light", cardsPerRow, a
             </button>
           </form>
         )}
+
+        {/* Volitelné e-mailové připomenutí výročí (za feature flagem, výchozí vypnuto) */}
+        {apiUrl && process.env.NEXT_PUBLIC_ANNIVERSARY_ENABLED === "true" && <AnniversaryOptIn />}
 
         {/* Bottom divider */}
         <div className="flex items-center justify-center gap-3 mt-14">
