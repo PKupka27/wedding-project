@@ -88,6 +88,23 @@ export async function setMessageApproved(slug: string, messageId: string, approv
   revalidatePath(`/${slug}/sprava`);
 }
 
+// ── Výročí svatby: moderace příspěvků (BE /admin/anniversary, za feature flagem) ──
+
+export async function setAnniversaryStatus(slug: string, postId: string, status: "APPROVED" | "HIDDEN") {
+  await adminFetch(slug, `/anniversary/posts/${encodeURIComponent(postId)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+  revalidatePath(`/${slug}/sprava`);
+  revalidatePath(`/${slug}/vyroci`);
+}
+
+export async function deleteAnniversaryPost(slug: string, postId: string) {
+  await adminFetch(slug, `/anniversary/posts/${encodeURIComponent(postId)}`, { method: "DELETE" });
+  revalidatePath(`/${slug}/sprava`);
+  revalidatePath(`/${slug}/vyroci`);
+}
+
 // ── Fotky alba (privátní S3) ─────────────────────────────────────────────────
 
 export type UploadTicket = { key: string; thumbKey: string; uploadUrl: string; thumbUploadUrl: string };
