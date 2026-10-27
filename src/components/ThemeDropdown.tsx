@@ -1,23 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-
-const ALL_THEMES = [
-  { id: "tm-svetlo",   label: "Světlo" },
-  { id: "kniha",       label: "Kniha" },
-  { id: "klasicky",    label: "Klasický" },
-  { id: "moderni",     label: "Moderní" },
-  { id: "romanticke",  label: "Romantické" },
-  { id: "tm-zlato",    label: "Zlato" },
-  { id: "tm-louka",    label: "Louka" },
-  { id: "kniha-2",     label: "Kniha tmavá" },
-  { id: "kniha-3",     label: "Zápisník" },
-  { id: "casova-osa",  label: "Časová osa" },
-  { id: "casova-osa-2", label: "Časová osa 2" },
-  { id: "casova-osa-3", label: "Časová osa 3" },
-  { id: "editorial",   label: "Editorial" },
-  { id: "hostovnicek", label: "Vzkazník" },
-] as const;
+import { TEMPLATES } from "@/themes/catalog";
 
 interface Props {
   currentThemeId: string;
@@ -34,7 +18,10 @@ export function ThemeDropdown({ currentThemeId, variant = "light" }: Props) {
     <div className="relative inline-flex items-center" style={{ fontFamily: "var(--font-lato)" }}>
       <select
         value={currentThemeId}
-        onChange={(e) => router.push(`/album?t=${e.target.value}`)}
+        onChange={(e) => {
+          const next = TEMPLATES.find((t) => t.id === e.target.value);
+          if (next) router.push(next.demo);
+        }}
         className={[
           "appearance-none cursor-pointer rounded-sm text-xs tracking-wider",
           "pl-3 pr-7 py-1.5 border outline-none transition-colors",
@@ -43,7 +30,7 @@ export function ThemeDropdown({ currentThemeId, variant = "light" }: Props) {
             : "bg-transparent border-stone-300/60 text-stone-600 hover:border-stone-500 focus:border-amber-500",
         ].join(" ")}
       >
-        {ALL_THEMES.map((t) => (
+        {TEMPLATES.map((t) => (
           <option key={t.id} value={t.id} className="bg-white text-stone-800">
             {t.label}
           </option>
