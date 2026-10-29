@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import {
   adminFetch, arrangeAlbum, arrangeChapters, arrangeDeletePhoto, arrangeOrder, arrangePhoto,
-  login, logout, photoUploadUrl, registerPhoto, saveSettings, setMessageApproved,
+  login, logout, photoUploadUrl, registerPhoto, saveGiftThanks, saveSettings, setMessageApproved,
 } from "./actions";
 import { ArrangeBoard, type BoardChapter } from "@/components/sprava/ArrangeBoard";
 import { PhotoUploader } from "@/components/sprava/PhotoUploader";
-import { PinLogin, SettingsForm } from "@/components/sprava/SpravaForms";
+import { GiftThanksForm, PinLogin, SettingsForm } from "@/components/sprava/SpravaForms";
 import { AnniversaryTab, type AnniversaryAdmin } from "@/components/sprava/AnniversaryTab";
 import { ANNIVERSARY_ENABLED } from "@/lib/anniversary";
 
@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 type Overview = {
   slug: string; partner1Name: string; partner2Name: string; weddingDate?: string;
   passwordProtected: boolean; audioBackgroundUrl?: string; closingQuote?: string;
+  giftThanks?: string | null; giftThanksDefault?: string | null;
 };
 type Msg = { id: string; author: string; text: string; createdAt: string; photos: string[]; approved: boolean };
 
@@ -22,6 +23,7 @@ const BASE_TABS = [
   { id: "fotky", label: "Fotky a uspořádání" },
   { id: "nastaveni", label: "Nastavení" },
   { id: "vzkazy", label: "Vzkazy" },
+  { id: "dary", label: "Poděkování za dary" },
 ] as const;
 // Záložka Výročí jen při zapnutém feature flagu (NEXT_PUBLIC_ANNIVERSARY_ENABLED), jinak se UI nemění.
 const TABS = ANNIVERSARY_ENABLED ? ([...BASE_TABS, { id: "vyroci", label: "Výročí" }] as const) : BASE_TABS;
@@ -98,6 +100,14 @@ export default async function SpravaPage({ params, searchParams }: {
           audioBackgroundUrl={ov.audioBackgroundUrl ?? ""}
           closingQuote={ov.closingQuote ?? ""}
         />
+      </section>
+      )}
+
+      {tab === "dary" && (
+      <section className="mb-12 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="dary">
+        <h2 id="dary" className="mb-1 text-lg font-medium text-stone-800">Poděkování za dary</h2>
+        <p className="mb-5 text-sm text-stone-500">Krátké poděkování hostům, které se v albu zobrazí u fotky darů.</p>
+        <GiftThanksForm action={saveGiftThanks.bind(null, slug)} text={ov.giftThanks ?? ""} defaultText={ov.giftThanksDefault ?? ""} />
       </section>
       )}
 

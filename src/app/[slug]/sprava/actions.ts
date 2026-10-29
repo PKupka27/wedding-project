@@ -80,6 +80,21 @@ export async function saveSettings(slug: string, _p: FormState, fd: FormData): P
   return { ok: true, message: "Uloženo ✓" };
 }
 
+/** Poděkování za dary (dřív editovatelné přímo v albu). Prázdný text = smazat. */
+export async function saveGiftThanks(slug: string, _p: FormState, fd: FormData): Promise<FormState> {
+  const giftThanks = String(fd.get("giftThanks") ?? "").trim();
+  if (giftThanks.length > 800) return { ok: false, error: "Poděkování může mít nejvýš 800 znaků." };
+  const res = await adminFetch(slug, "/settings", { method: "PATCH", body: JSON.stringify({ giftThanks }) });
+  if (res.status === 401) return { ok: false, error: "Přihlášení vypršelo, přihlaste se znovu." };
+  if (!res.ok) {
+    const e = await res.json().catch(() => null);
+    return { ok: false, error: e?.message ?? "Uložení se nezdařilo." };
+  }
+  revalidatePath(`/${slug}/sprava`);
+  revalidatePath(`/${slug}`);
+  return { ok: true, message: giftThanks ? "Uloženo ✓ – hosté ho uvidí v albu u fotky darů." : "Poděkování smazáno ✓" };
+}
+
 export async function setMessageApproved(slug: string, messageId: string, approved: boolean) {
   await adminFetch(slug, `/messages/${encodeURIComponent(messageId)}`, {
     method: "PATCH",
