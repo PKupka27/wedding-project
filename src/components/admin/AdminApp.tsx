@@ -14,9 +14,11 @@ type Pkg = "BASIC" | "STANDARD" | "PREMIUM";
 type Wedding = {
   id: string; slug: string; partner1Name: string; partner2Name: string; weddingDate?: string;
   status: Status; packageType?: Pkg; expiresAt?: string; templateId?: string; photoSetKey?: string;
-  passwordProtected: boolean; albumUrl: string; editUrl: string; createdAt?: string;
+  passwordProtected: boolean; albumUrl: string; editUrl: string; createdAt?: string; contactEmail?: string;
 };
-type Created = { wedding: Wedding; pin: string; editUrl: string };
+/** Výsledek automatického e-mailu páru (BE AlbumAccessMailer.Result). */
+type MailResult = { status: "SENT" | "NOT_REQUESTED" | "NO_CONTACT_EMAIL" | "FAILED"; to?: string; error?: string };
+type Created = { wedding: Wedding; pin: string; editUrl: string; mail?: MailResult };
 type Suggested = {
   partner1Name?: string; partner2Name?: string; weddingDate?: string; packageType?: Pkg; templateId?: string; contactEmail?: string;
 };
@@ -25,7 +27,7 @@ type Inquiry = {
   message?: string; flow?: string; templateId?: string; photosLink?: string; createdAt?: string; weddingSlug?: string;
   suggested: Suggested;
 };
-type Shown = { title: string; pin: string; editUrl: string; albumUrl?: string; packageType?: Pkg; names?: string };
+type Shown = { title: string; pin: string; editUrl: string; albumUrl?: string; packageType?: Pkg; names?: string; mail?: MailResult };
 
 const KEY = "dztn_admin_key";
 const STATUS_LABEL: Record<Status, string> = { PRE_EVENT: "Připravuje se", PUBLISHED: "Zveřejněno", LOCKED: "Uzamčeno" };
@@ -34,7 +36,7 @@ const PKG_PHOTOS: Record<Pkg, number> = { BASIC: 200, STANDARD: 300, PREMIUM: 50
 const FLOW_LABEL: Record<string, string> = { sam: "udělají sami", "na-klic": "na klíč" };
 const tplLabel = (id?: string) => TEMPLATES.find((t) => t.id === id)?.label ?? id ?? "—";
 
-/** Hotový český text pro pár (posílá Petr ručně, nic se neodesílá automaticky). */
+/** Hotový český text pro pár ke zkopírování (ručně, např. když e-mail neodešel nebo chybí kontakt). */
 export function welcomeText(c: Shown) {
   const limit = c.packageType ? ` Váš balíček umožňuje až ${PKG_PHOTOS[c.packageType]} fotek.` : "";
   return [
@@ -70,6 +72,7 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
   const [inquiries, setInquiries] = useState<Inquiry[] | null>(null);
   const [showDone, setShowDone] = useState(false);
   const [fromInquiry, setFromInquiry] = useState<Inquiry | null>(null);
+  const [resetSendEmail, setResetSendEmail] = useState(true);
 
   useEffect(() => { setKey(sessionStorage.getItem(KEY)); }, []);
 
@@ -127,13 +130,15 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
   async function create(fd: FormData) {
     setError(null);
     try {
-      const body = Object.fromEntries([...fd.entries()].filter(([, v]) => String(v).trim() !== ""));
+      const sendEmail = fd.get("sendEmail") === "on";
+      fd.delete("sendEmail");
+      const body = { ...Object.fromEntries([...fd.entries()].filter(([, v]) => String(v).trim() !== "")), sendEmail };
       const res: Created = fromInquiry
         ? await api(`/${fromInquiry.id}/wedding`, { method: "POST", body: JSON.stringify(body) }, "/admin/inquiries")
         : await api("", { method: "POST", body: JSON.stringify(body) });
       const names = `${res.wedding.partner1Name} a ${res.wedding.partner2Name}`;
       setCreated({ title: `${res.wedding.partner1Name} & ${res.wedding.partner2Name}`, pin: res.pin, editUrl: res.editUrl,
-        albumUrl: res.wedding.albumUrl, packageType: res.wedding.packageType, names });
+        albumUrl: res.wedding.albumUrl, packageType: res.wedding.packageType, names, mail: res.mail });
       setFromInquiry(null);
       load();
     } catch (e) { setError((e as Error).message); }
@@ -147,9 +152,10 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
   async function resetPin(w: Wedding) {
     if (!confirm(`Vygenerovat nový PIN pro ${w.partner1Name} & ${w.partner2Name}? Starý přestane platit.`)) return;
     try {
-      const r: { pin: string; editUrl: string } = await api(`/${w.slug}/reset-pin`, { method: "POST" });
+      const r: { pin: string; editUrl: string; mail?: MailResult } = await api(`/${w.slug}/reset-pin`,
+        { method: "POST", body: JSON.stringify({ sendEmail: resetSendEmail }) });
       setCreated({ title: `${w.partner1Name} & ${w.partner2Name} (nový PIN)`, pin: r.pin, editUrl: r.editUrl,
-        albumUrl: w.albumUrl, packageType: w.packageType, names: `${w.partner1Name} a ${w.partner2Name}` });
+        albumUrl: w.albumUrl, packageType: w.packageType, names: `${w.partner1Name} a ${w.partner2Name}`, mail: r.mail });
       // Panel s PINem je nahoře stránky – po resetu z dlouhého seznamu by nebyl vidět.
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) { setError((e as Error).message); window.scrollTo({ top: 0, behavior: "smooth" }); }
@@ -177,6 +183,7 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
         <section className="mb-8 rounded-2xl border border-emerald-300 bg-emerald-50 p-5" aria-live="polite">
           <p className="font-medium text-emerald-900">{created.title}</p>
           <p className="mt-1 text-sm text-emerald-900">PIN se zobrazuje jen teď, předejte ho novomanželům.</p>
+          {created.mail && <MailStatus mail={created.mail} />}
           <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
             <code className="rounded bg-white px-2 py-1 text-lg tracking-widest">{created.pin}</code>
             <a className="break-all underline" href={created.editUrl} target="_blank" rel="noreferrer">{created.editUrl}</a>
@@ -264,6 +271,9 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
           <Field name="photographerName" label="Fotograf (nepovinné)" />
           <Field name="photographerUrl" label="Web fotografa (nepovinné)" />
           <Field name="albumPassword" label="Heslo pro hosty (nepovinné)" />
+          <label className="flex items-center gap-2 text-sm text-stone-600 sm:col-span-2">
+            <input type="checkbox" name="sendEmail" defaultChecked /> Poslat páru e-mailem (odkaz na album, správu a PIN na e-mail páru)
+          </label>
           <div className="sm:col-span-2">
             <button className="rounded-full bg-stone-800 px-5 py-2 text-sm text-white hover:bg-stone-700">Založit album</button>
             <span className="ml-3 text-xs text-stone-500">Slug a PIN se vygenerují, album začíná ve stavu „Připravuje se“.</span>
@@ -272,7 +282,13 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
       </section>
 
       <section className="rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="seznam">
-        <h2 id="seznam" className="mb-4 text-lg font-medium text-stone-800">Alba {list && <span className="text-stone-400">({list.length})</span>}</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 id="seznam" className="text-lg font-medium text-stone-800">Alba {list && <span className="text-stone-400">({list.length})</span>}</h2>
+          <label className="flex items-center gap-2 text-xs text-stone-500">
+            <input type="checkbox" checked={resetSendEmail} onChange={(e) => setResetSendEmail(e.target.checked)} />
+            Poslat páru e-mailem (při „Nový PIN“)
+          </label>
+        </div>
         {!list ? <p className="text-sm text-stone-500">Načítám…</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -327,6 +343,15 @@ function Field({ name, label, type = "text", required, defaultValue }: { name: s
       <input name={name} type={type} required={required} defaultValue={defaultValue ?? ""} className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2" />
     </label>
   );
+}
+
+export function MailStatus({ mail }: { mail: MailResult }) {
+  const [cls, text] =
+    mail.status === "SENT" ? ["text-emerald-900", `E-mail s odkazy a PINem odeslán na ${mail.to}.`]
+    : mail.status === "NO_CONTACT_EMAIL" ? ["text-amber-800", "E-mail neodeslán – album nemá vyplněný e-mail páru. Pošlete text níže ručně."]
+    : mail.status === "FAILED" ? ["text-red-800", `E-mail na ${mail.to ?? "pár"} se nepodařilo odeslat (${mail.error ?? "neznámá chyba"}). Pošlete text níže ručně.`]
+    : ["text-stone-600", "E-mail páru se neposílal (vypnuto)."];
+  return <p className={`mt-1 text-sm font-medium ${cls}`} data-testid="mail-status">{text}</p>;
 }
 
 function Copy({ text, label }: { text: string; label: string }) {
