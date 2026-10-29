@@ -26,13 +26,13 @@ const photoCollision: CollisionDetection = (args) => {
 
 // ── typy ─────────────────────────────────────────────────────────────────────
 
-export type BoardPhoto = { id: string; src: string; thumb?: string; caption?: string | null; objectPosition?: string | null; portrait?: boolean };
+export type BoardPhoto = { id: string; src: string; thumb?: string; caption?: string | null; objectPosition?: string | null; portrait?: boolean; gift?: boolean };
 export type BoardChapter = { id: string; title: string; subtitle?: string | null; photos: BoardPhoto[] };
 
 type Actions = {
   saveChapters: (c: ChapterInput[]) => Promise<ArrangeResult<SavedChapter[]>>;
   saveOrder: (items: { id: string; chapter: string }[]) => Promise<ArrangeResult>;
-  savePhoto: (id: string, patch: { caption?: string; objectPosition?: string }) => Promise<ArrangeResult>;
+  savePhoto: (id: string, patch: { caption?: string; objectPosition?: string; gift?: boolean }) => Promise<ArrangeResult>;
   saveAlbum: (patch: { templateId?: string; heroPhotoId?: string }) => Promise<ArrangeResult>;
   deletePhoto: (id: string) => Promise<ArrangeResult<null>>;
 };
@@ -208,6 +208,10 @@ export function ArrangeBoard({ slug, initialChapters, initialHeroPhotoId, initia
     if (t) clearTimeout(t);
     captionTimers.current.set(id, setTimeout(() => { saver.run(() => actions.savePhoto(id, { caption })); }, 800));
   }
+  function setGift(id: string, gift: boolean) {
+    setChapters((prev) => prev.map((c) => ({ ...c, photos: c.photos.map((p) => (p.id === id ? { ...p, gift } : p)) })));
+    saver.run(() => actions.savePhoto(id, { gift }));
+  }
   function setFocus(id: string, objectPosition: string) {
     setChapters((prev) => prev.map((c) => ({ ...c, photos: c.photos.map((p) => (p.id === id ? { ...p, objectPosition } : p)) })));
     saver.run(() => actions.savePhoto(id, { objectPosition }));
@@ -294,7 +298,8 @@ export function ArrangeBoard({ slug, initialChapters, initialHeroPhotoId, initia
                     {c.photos.map((p) => (
                       <PhotoCard key={p.id} photo={p} isHero={hero === p.id}
                         onCaption={(v) => setCaption(p.id, v)} onHero={() => toggleHero(p.id)}
-                        onFocus={() => setFocusPhoto(p)} onDelete={() => removePhoto(p)} />
+                        onFocus={() => setFocusPhoto(p)} onDelete={() => removePhoto(p)}
+                        onGift={(v) => setGift(p.id, v)} />
                     ))}
                   </ul>
                   {c.photos.length === 0 && <p className="text-xs italic text-stone-400">Sem přetáhněte fotky.</p>}
@@ -361,8 +366,9 @@ function ChapterDrop({ chapter, children }: { chapter: BoardChapter; children: R
   );
 }
 
-function PhotoCard({ photo, isHero, onCaption, onHero, onFocus, onDelete }: {
+function PhotoCard({ photo, isHero, onCaption, onHero, onFocus, onDelete, onGift }: {
   photo: BoardPhoto; isHero: boolean; onCaption: (v: string) => void; onHero: () => void; onFocus: () => void; onDelete: () => void;
+  onGift: (v: boolean) => void;
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: photo.id });
   return (
@@ -384,6 +390,11 @@ function PhotoCard({ photo, isHero, onCaption, onHero, onFocus, onDelete }: {
       <input aria-label="Popisek fotky" placeholder="Popisek…" maxLength={300} value={photo.caption ?? ""}
         onChange={(e) => onCaption(e.target.value)}
         className="mt-1.5 w-full rounded-md border border-transparent px-1.5 py-1 text-xs text-stone-700 hover:border-stone-200 focus:border-stone-300" />
+      <label className="mt-1 flex cursor-pointer items-center gap-1.5 px-1.5 text-xs text-stone-600"
+        title="Fotka se v šablonách s dary nezobrazí v mřížce, ale v sekci daru kapitoly">
+        <input type="checkbox" checked={!!photo.gift} onChange={(e) => onGift(e.target.checked)} />
+        Fotka daru
+      </label>
     </li>
   );
 }

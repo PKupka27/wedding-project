@@ -167,7 +167,7 @@ export async function arrangeOrder(slug: string, items: { id: string; chapter: s
   return arrangeCall(slug, "/photos/order", "PUT", items);
 }
 
-export async function arrangePhoto(slug: string, photoId: string, patch: { caption?: string; chapter?: string; objectPosition?: string }) {
+export async function arrangePhoto(slug: string, photoId: string, patch: { caption?: string; chapter?: string; objectPosition?: string; gift?: boolean }) {
   return arrangeCall(slug, `/photos/${encodeURIComponent(photoId)}`, "PATCH", patch);
 }
 

@@ -14,6 +14,8 @@ export interface AlbumPhotoData {
   portrait?: boolean;
   /** ohnisko ořezu (CSS object-position) */
   objectPosition?: string;
+  /** fotka daru – šablony s „dar“ sekcí ji vynechají z mřížky a ukážou v sekci daru */
+  isGift?: boolean;
 }
 
 export interface AlbumChapterData {

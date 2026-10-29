@@ -15,7 +15,7 @@ const TITLES: Record<string, [string, string]> = {
   vecer: ["Večer", "Tanec do noci"],
 };
 
-type ApiPhoto = { id: string; src: string; thumb?: string; portrait: boolean; caption?: string | null; objectPosition?: string | null };
+type ApiPhoto = { id: string; src: string; thumb?: string; portrait: boolean; caption?: string | null; objectPosition?: string | null; gift?: boolean };
 type ApiChapter = { id: string; title?: string; subtitle?: string | null; photos: ApiPhoto[] };
 
 export interface AlbumData {
@@ -37,6 +37,7 @@ export function toAlbumData(api: { chapters: ApiChapter[]; heroPhotoId?: string 
       photos: c.photos.map((p) => ({
         id: p.id, src: p.src, thumb: p.thumb, portrait: p.portrait,
         caption: p.caption ?? undefined, objectPosition: p.objectPosition ?? undefined,
+        ...(p.gift ? { isGift: true } : {}),
       })),
     };
   });
