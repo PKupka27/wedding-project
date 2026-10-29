@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { TEMPLATES } from "@/themes/catalog";
 
 /**
  * Admin (jen pro nás): zakládání alb, přehled, edit odkaz + PIN, změna stavu.
@@ -16,24 +17,66 @@ type Wedding = {
   passwordProtected: boolean; albumUrl: string; editUrl: string; createdAt?: string;
 };
 type Created = { wedding: Wedding; pin: string; editUrl: string };
+type Suggested = {
+  partner1Name?: string; partner2Name?: string; weddingDate?: string; packageType?: Pkg; templateId?: string; contactEmail?: string;
+};
+type Inquiry = {
+  id: string; status: "nova" | "vyrizena"; plan?: string; coupleNames?: string; email?: string; weddingDate?: string;
+  message?: string; flow?: string; templateId?: string; photosLink?: string; createdAt?: string; weddingSlug?: string;
+  suggested: Suggested;
+};
+type Shown = { title: string; pin: string; editUrl: string; albumUrl?: string; packageType?: Pkg; names?: string };
 
 const KEY = "dztn_admin_key";
 const STATUS_LABEL: Record<Status, string> = { PRE_EVENT: "Připravuje se", PUBLISHED: "Zveřejněno", LOCKED: "Uzamčeno" };
 const PKG_LABEL: Record<Pkg, string> = { BASIC: "Basic (1 rok)", STANDARD: "Standard (2 roky)", PREMIUM: "Premium (5 let)" };
+const PKG_PHOTOS: Record<Pkg, number> = { BASIC: 200, STANDARD: 300, PREMIUM: 500 };
+const FLOW_LABEL: Record<string, string> = { sam: "udělají sami", "na-klic": "na klíč" };
+const tplLabel = (id?: string) => TEMPLATES.find((t) => t.id === id)?.label ?? id ?? "—";
+
+/** Hotový český text pro pár (posílá Petr ručně, nic se neodesílá automaticky). */
+export function welcomeText(c: Shown) {
+  const limit = c.packageType ? ` Váš balíček umožňuje až ${PKG_PHOTOS[c.packageType]} fotek.` : "";
+  return [
+    `Dobrý den${c.names ? `, ${c.names}` : ""},`,
+    "",
+    "děkujeme za objednávku – vaše digitální svatební album je připravené.",
+    "",
+    ...(c.albumUrl ? [`Album pro hosty: ${c.albumUrl}`] : []),
+    `Správa alba (jen pro vás dva): ${c.editUrl}`,
+    `PIN pro správu: ${c.pin}`,
+    "",
+    "Jak na to:",
+    "1. Otevřete odkaz na správu alba a zadejte PIN.",
+    `2. V záložce „Fotky“ vyberte kapitolu (Přípravy, Obřad, …) a nahrajte fotky – JPEG, PNG nebo WebP, fotky z iPhonu (HEIC) se převedou automaticky.${limit}`,
+    "3. Přetažením upravte pořadí, vyberte titulní fotku a šablonu, v Nastavení můžete albu dát heslo pro hosty.",
+    "4. Až budete hotovi, odpovězte na tento e-mail a album zveřejníme. Do té doby ho hosté uvidí jako „připravuje se“.",
+    "",
+    "PIN si nechte pro sebe – hostům posílejte jen odkaz na album.",
+    "",
+    "S pozdravem",
+    "Petr Kupka",
+    "Dnes · Zítra · Navždy",
+  ].join("\n");
+}
+
 const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("cs-CZ", { timeZone: "Europe/Prague" }) : "—");
 
 export function AdminApp({ apiUrl }: { apiUrl: string }) {
   const [key, setKey] = useState<string | null>(null);
   const [list, setList] = useState<Wedding[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<{ title: string; pin: string; editUrl: string } | null>(null);
+  const [created, setCreated] = useState<Shown | null>(null);
+  const [inquiries, setInquiries] = useState<Inquiry[] | null>(null);
+  const [showDone, setShowDone] = useState(false);
+  const [fromInquiry, setFromInquiry] = useState<Inquiry | null>(null);
 
   useEffect(() => { setKey(sessionStorage.getItem(KEY)); }, []);
 
-  const api = useCallback(async (path: string, init?: RequestInit) => {
+  const api = useCallback(async (path: string, init?: RequestInit, base = "/admin/weddings") => {
     let r: Response;
     try {
-      r = await fetch(`${apiUrl}/admin/weddings${path}`, {
+      r = await fetch(`${apiUrl}${base}${path}`, {
         ...init,
         headers: { "Content-Type": "application/json", "X-Admin-Key": key ?? "", ...(init?.headers ?? {}) },
       });
@@ -53,6 +96,8 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
 
   const load = useCallback(async () => {
     try { setList(await api("")); setError(null); } catch (e) { setError((e as Error).message); }
+    // Starší BE bez /admin/inquiries (404) → sekce poptávek se jen skryje.
+    try { setInquiries(await api("", undefined, "/admin/inquiries")); } catch { setInquiries(null); }
   }, [api]);
 
   useEffect(() => { if (key) load(); }, [key, load]);
@@ -83,8 +128,13 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
     setError(null);
     try {
       const body = Object.fromEntries([...fd.entries()].filter(([, v]) => String(v).trim() !== ""));
-      const res: Created = await api("", { method: "POST", body: JSON.stringify(body) });
-      setCreated({ title: `${res.wedding.partner1Name} & ${res.wedding.partner2Name}`, pin: res.pin, editUrl: res.editUrl });
+      const res: Created = fromInquiry
+        ? await api(`/${fromInquiry.id}/wedding`, { method: "POST", body: JSON.stringify(body) }, "/admin/inquiries")
+        : await api("", { method: "POST", body: JSON.stringify(body) });
+      const names = `${res.wedding.partner1Name} a ${res.wedding.partner2Name}`;
+      setCreated({ title: `${res.wedding.partner1Name} & ${res.wedding.partner2Name}`, pin: res.pin, editUrl: res.editUrl,
+        albumUrl: res.wedding.albumUrl, packageType: res.wedding.packageType, names });
+      setFromInquiry(null);
       load();
     } catch (e) { setError((e as Error).message); }
   }
@@ -98,9 +148,18 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
     if (!confirm(`Vygenerovat nový PIN pro ${w.partner1Name} & ${w.partner2Name}? Starý přestane platit.`)) return;
     try {
       const r: { pin: string; editUrl: string } = await api(`/${w.slug}/reset-pin`, { method: "POST" });
-      setCreated({ title: `${w.partner1Name} & ${w.partner2Name} (nový PIN)`, pin: r.pin, editUrl: r.editUrl });
+      setCreated({ title: `${w.partner1Name} & ${w.partner2Name} (nový PIN)`, pin: r.pin, editUrl: r.editUrl,
+        albumUrl: w.albumUrl, packageType: w.packageType, names: `${w.partner1Name} a ${w.partner2Name}` });
     } catch (e) { setError((e as Error).message); }
   }
+
+  async function setInquiryStatus(i: Inquiry, status: Inquiry["status"]) {
+    try { await api(`/${i.id}`, { method: "PATCH", body: JSON.stringify({ status }) }, "/admin/inquiries"); load(); }
+    catch (e) { setError((e as Error).message); }
+  }
+
+  const sug = fromInquiry?.suggested ?? {};
+  const visibleInquiries = inquiries?.filter((i) => showDone || i.status === "nova") ?? [];
 
   return (
     <Shell>
@@ -122,25 +181,84 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
             <Copy text={`Odkaz pro správu alba: ${created.editUrl}\nPIN: ${created.pin}`} label="Kopírovat odkaz + PIN" />
             <button className="text-emerald-800 underline" onClick={() => setCreated(null)}>Skrýt</button>
           </div>
+          <label className="mt-4 block text-sm text-emerald-900">Text pro novomanžele (zkopírujte a pošlete e-mailem):
+            <textarea readOnly value={welcomeText(created)} rows={18} data-testid="welcome-text"
+              className="mt-1 w-full rounded-lg border border-emerald-200 bg-white p-3 font-mono text-xs text-stone-800" />
+          </label>
+          <div className="mt-2 text-sm"><CopyButton text={welcomeText(created)} label="Kopírovat text" /></div>
+        </section>
+      )}
+
+      {inquiries && (
+        <section className="mb-10 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="poptavky">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 id="poptavky" className="text-lg font-medium text-stone-800">
+              Poptávky <span className="text-stone-400">({inquiries.filter((i) => i.status === "nova").length} nových)</span>
+            </h2>
+            <label className="text-xs text-stone-500">
+              <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} className="mr-1" />
+              zobrazit i vyřízené
+            </label>
+          </div>
+          {visibleInquiries.length === 0 ? <p className="text-sm text-stone-500">Žádné nové poptávky.</p> : (
+            <ul className="divide-y divide-stone-100">
+              {visibleInquiries.map((i) => (
+                <li key={i.id} className="py-3 text-sm" data-testid="inquiry">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <div>
+                      <span className="font-medium text-stone-800">{i.coupleNames || "—"}</span>
+                      <span className="ml-2 text-stone-500">{i.email}</span>
+                      {i.status === "vyrizena" && <span className="ml-2 rounded bg-stone-100 px-1.5 text-xs text-stone-600">vyřízená{i.weddingSlug && ` → ${i.weddingSlug}`}</span>}
+                    </div>
+                    <div className="space-x-3 whitespace-nowrap text-xs">
+                      {!i.weddingSlug && (
+                        <button className="rounded-full bg-stone-800 px-3 py-1 text-white hover:bg-stone-700"
+                          onClick={() => { setFromInquiry(i); setCreated(null); document.getElementById("nove")?.scrollIntoView({ behavior: "smooth" }); }}>
+                          Založit album
+                        </button>
+                      )}
+                      {i.status === "nova"
+                        ? <button className="text-stone-600 underline" onClick={() => setInquiryStatus(i, "vyrizena")}>Označit vyřízenou</button>
+                        : !i.weddingSlug && <button className="text-stone-600 underline" onClick={() => setInquiryStatus(i, "nova")}>Vrátit mezi nové</button>}
+                    </div>
+                  </div>
+                  <div className="mt-1 text-xs text-stone-500">
+                    {fmtDate(i.createdAt)} · balíček {i.plan ?? "—"} · {FLOW_LABEL[i.flow ?? ""] ?? i.flow ?? "způsob neuveden"} · svatba {i.weddingDate || "—"} · šablona {tplLabel(i.templateId)}
+                    {i.photosLink && <> · <a className="underline" href={i.photosLink} target="_blank" rel="noreferrer">fotky</a></>}
+                  </div>
+                  {i.message && <p className="mt-1 whitespace-pre-line text-stone-600">{i.message}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 
       <section className="mb-10 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="nove">
-        <h2 id="nove" className="mb-4 text-lg font-medium text-stone-800">Nové album</h2>
-        <form action={create} className="grid gap-3 sm:grid-cols-2">
-          <Field name="partner1Name" label="Jméno 1" required />
-          <Field name="partner2Name" label="Jméno 2" required />
-          <Field name="weddingDate" label="Datum svatby" type="date" required />
+        <h2 id="nove" className="mb-4 text-lg font-medium text-stone-800">
+          {fromInquiry ? `Nové album z poptávky: ${fromInquiry.coupleNames ?? ""}` : "Nové album"}
+        </h2>
+        {fromInquiry && (
+          <p className="mb-4 text-sm text-stone-600">
+            Předvyplněno z poptávky, vše lze upravit. Po založení se poptávka označí jako vyřízená.{" "}
+            <button type="button" className="underline" onClick={() => setFromInquiry(null)}>Zrušit předvyplnění</button>
+          </p>
+        )}
+        <form key={fromInquiry?.id ?? "manual"} action={create} className="grid gap-3 sm:grid-cols-2">
+          <Field name="partner1Name" label="Jméno 1" required defaultValue={sug.partner1Name} />
+          <Field name="partner2Name" label="Jméno 2" required defaultValue={sug.partner2Name} />
+          <Field name="weddingDate" label="Datum svatby" type="date" required defaultValue={sug.weddingDate} />
           <label className="text-sm text-stone-600">Balíček
-            <select name="packageType" defaultValue="STANDARD" className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2">
-              {(Object.keys(PKG_LABEL) as Pkg[]).map((p) => <option key={p} value={p}>{PKG_LABEL[p]}</option>)}
+            <select name="packageType" defaultValue={sug.packageType ?? "STANDARD"} className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2">
+              {(Object.keys(PKG_LABEL) as Pkg[]).map((p) => <option key={p} value={p}>{PKG_LABEL[p]} · {PKG_PHOTOS[p]} fotek</option>)}
             </select>
           </label>
-          <label className="text-sm text-stone-600">Motiv
-            <select name="templateId" defaultValue="tm-svetlo" className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2">
-              <option value="tm-svetlo">Světlo</option><option value="tm-zlato">Zlato</option><option value="tm-louka">Louka</option>
+          <label className="text-sm text-stone-600">Šablona
+            <select name="templateId" defaultValue={sug.templateId ?? "tm-svetlo"} className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2">
+              {TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.label} – {t.description}</option>)}
             </select>
           </label>
+          <Field name="contactEmail" label="E-mail páru (upozornění o hostingu)" type="email" defaultValue={sug.contactEmail} />
           <Field name="photographerName" label="Fotograf (nepovinné)" />
           <Field name="photographerUrl" label="Web fotografa (nepovinné)" />
           <Field name="albumPassword" label="Heslo pro hosty (nepovinné)" />
@@ -201,10 +319,10 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
   );
 }
 
-function Field({ name, label, type = "text", required }: { name: string; label: string; type?: string; required?: boolean }) {
+function Field({ name, label, type = "text", required, defaultValue }: { name: string; label: string; type?: string; required?: boolean; defaultValue?: string }) {
   return (
     <label className="text-sm text-stone-600">{label}
-      <input name={name} type={type} required={required} className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2" />
+      <input name={name} type={type} required={required} defaultValue={defaultValue ?? ""} className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2" />
     </label>
   );
 }
@@ -213,6 +331,16 @@ function Copy({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState(false);
   return (
     <button type="button" className="text-stone-600 underline hover:text-stone-900"
+      onClick={async () => { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); }}>
+      {done ? "Zkopírováno ✓" : label}
+    </button>
+  );
+}
+
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button type="button" className="rounded-full bg-emerald-800 px-4 py-1.5 text-white hover:bg-emerald-700"
       onClick={async () => { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); }}>
       {done ? "Zkopírováno ✓" : label}
     </button>

@@ -110,9 +110,10 @@ export async function deleteAnniversaryPost(slug: string, postId: string) {
 export type UploadTicket = { key: string; thumbKey: string; uploadUrl: string; thumbUploadUrl: string };
 
 export async function photoUploadUrl(slug: string, contentType: string, size: number, thumbSize: number)
-  : Promise<{ ok: true; ticket: UploadTicket } | { ok: false; error: string }> {
+  : Promise<{ ok: true; ticket: UploadTicket } | { ok: false; error: string; limit?: boolean }> {
   const r = await adminFetch(slug, "/photos/upload-url", { method: "POST", body: JSON.stringify({ contentType, size, thumbSize }) });
   if (r.status === 401) return { ok: false, error: "Přihlášení vypršelo, zadejte PIN znovu." };
+  if (r.status === 409) return { ok: false, limit: true, error: "Album má maximální počet fotek pro váš balíček." };
   if (r.status === 503) return { ok: false, error: "Nahrávání fotek zatím není zapnuté." };
   if (!r.ok) return { ok: false, error: "Fotku nelze nahrát (typ nebo velikost)." };
   return { ok: true, ticket: await r.json() };
@@ -122,6 +123,7 @@ export async function registerPhoto(slug: string, body: {
   key: string; thumbKey: string; chapter: string; width: number; height: number;
 }): Promise<FormState> {
   const r = await adminFetch(slug, "/photos", { method: "POST", body: JSON.stringify(body) });
+  if (r.status === 409) return { ok: false, error: "Album má maximální počet fotek pro váš balíček." };
   if (!r.ok) return { ok: false, error: "Fotku se nepodařilo uložit." };
   revalidatePath(`/${slug}`);
   return { ok: true };

@@ -44,7 +44,7 @@ export default async function SpravaPage({ params, searchParams }: {
     return <Shell><PinLogin action={login.bind(null, slug)} /></Shell>;
   }
   const ov: Overview = await res.json();
-  const photos: { chapters: BoardChapter[]; heroPhotoId?: string | null } = tab === "fotky"
+  const photos: { chapters: BoardChapter[]; heroPhotoId?: string | null; photoLimit?: number | null; photoCount?: number | null } = tab === "fotky"
     ? await adminFetch(slug, "/photos").then((r) => (r.ok ? r.json() : { chapters: [] })).catch(() => ({ chapters: [] }))
     : { chapters: [] };
   const album: { templateId?: string } = tab === "fotky"
@@ -104,9 +104,10 @@ export default async function SpravaPage({ params, searchParams }: {
       {tab === "fotky" && (
         <section className="mb-12 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="fotky">
           <h2 id="fotky" className="mb-1 text-lg font-medium text-stone-800">Fotky alba</h2>
-          <p className="mb-5 text-sm text-stone-500">Fotky se ukládají soukromě a zobrazí se jen v albu. Před nahráním je zmenšíme na 2560 px.</p>
+          <p className="mb-5 text-sm text-stone-500">Fotky se ukládají soukromě a zobrazí se jen v albu. Před nahráním je zmenšíme na 2560 px, fotky z iPhonu (HEIC) převedeme na JPEG.</p>
           <PhotoUploader uploadUrl={photoUploadUrl.bind(null, slug)} register={registerPhoto.bind(null, slug)}
-            chapters={photos.chapters.map((c) => ({ id: c.id, title: c.title }))} />
+            chapters={photos.chapters.map((c) => ({ id: c.id, title: c.title }))}
+            photoLimit={photos.photoLimit} photoCount={photos.photoCount} />
           <div className="mt-10">
             <ArrangeBoard key={boardKey} slug={slug}
               initialChapters={photos.chapters} initialHeroPhotoId={photos.heroPhotoId} initialTemplateId={album.templateId}
