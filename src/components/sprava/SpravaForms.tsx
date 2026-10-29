@@ -71,3 +71,25 @@ export function SettingsForm({ action, passwordProtected, audioBackgroundUrl, cl
     </form>
   );
 }
+
+export function GiftThanksForm({ action, text, defaultText }: { action: Action; text: string; defaultText: string }) {
+  const [state, formAction, pending] = useActionState(action, { ok: false });
+  return (
+    <form action={formAction} className="space-y-4">
+      <label htmlFor="giftThanks" className="sr-only">Poděkování za dary</label>
+      <textarea id="giftThanks" name="giftThanks" rows={5} maxLength={800} defaultValue={text}
+        placeholder={defaultText || "Milí hosté, moc vám děkujeme za krásné dary a hlavně za vaši přítomnost na našem dni. ♥"}
+        className={`${input} resize-y`} />
+      <p className="text-xs text-stone-500">
+        Text se zobrazí hostům v albu u fotky darů (v šablonách, které ji mají). Můžete ho kdykoli upravit; prázdné pole poděkování smaže.
+      </p>
+      <div className="flex items-center gap-4">
+        <button disabled={pending} className="rounded-full bg-stone-800 px-6 py-2.5 text-sm text-white hover:bg-stone-700 disabled:opacity-50">
+          {pending ? "Ukládám…" : "Uložit poděkování"}
+        </button>
+        {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
+        {state.message && <p role="status" className="text-sm text-emerald-700">{state.message}</p>}
+      </div>
+    </form>
+  );
+}
