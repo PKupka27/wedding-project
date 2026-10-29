@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { TEMPLATES } from "@/themes/catalog";
+import { AdminPartners } from "./AdminPartners";
 
 /**
  * Admin (jen pro nás): zakládání alb, přehled, edit odkaz + PIN, změna stavu.
@@ -21,10 +22,12 @@ type MailResult = { status: "SENT" | "NOT_REQUESTED" | "NO_CONTACT_EMAIL" | "FAI
 type Created = { wedding: Wedding; pin: string; editUrl: string; mail?: MailResult };
 type Suggested = {
   partner1Name?: string; partner2Name?: string; weddingDate?: string; packageType?: Pkg; templateId?: string; contactEmail?: string;
+  photographerName?: string; photographerUrl?: string;
 };
 type Inquiry = {
   id: string; status: "nova" | "vyrizena"; plan?: string; coupleNames?: string; email?: string; weddingDate?: string;
   message?: string; flow?: string; templateId?: string; photosLink?: string; createdAt?: string; weddingSlug?: string;
+  partnerCode?: string; partnerName?: string; discountPercent?: number; listPrice?: number; discountedPrice?: number;
   suggested: Suggested;
 };
 type Shown = { title: string; pin: string; editUrl: string; albumUrl?: string; packageType?: Pkg; names?: string; mail?: MailResult };
@@ -73,6 +76,7 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
   const [showDone, setShowDone] = useState(false);
   const [fromInquiry, setFromInquiry] = useState<Inquiry | null>(null);
   const [resetSendEmail, setResetSendEmail] = useState(true);
+  const [tab, setTab] = useState<"alba" | "partneri">("alba");
 
   useEffect(() => { setKey(sessionStorage.getItem(KEY)); }, []);
 
@@ -177,6 +181,14 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
           onClick={() => { sessionStorage.removeItem(KEY); setKey(null); setList(null); }}>Odhlásit</button>
       </header>
 
+      <nav className="mb-6 flex gap-2 text-sm" aria-label="Sekce adminu">
+        {([["alba", "Alba a poptávky"], ["partneri", "Partneři"]] as const).map(([t, l]) => (
+          <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined}
+            className={`rounded-full px-4 py-1.5 ${tab === t ? "bg-stone-800 text-white" : "bg-white text-stone-600 hover:text-stone-900"}`}>{l}</button>
+        ))}
+      </nav>
+
+      {tab === "partneri" ? <AdminPartners api={api} /> : (<>
       {error && <p role="alert" className="mb-6 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
       {created && (
@@ -234,6 +246,9 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
                   <div className="mt-1 text-xs text-stone-500">
                     {fmtDate(i.createdAt)} · balíček {i.plan ?? "—"} · {FLOW_LABEL[i.flow ?? ""] ?? i.flow ?? "způsob neuveden"} · svatba {i.weddingDate || "—"} · šablona {tplLabel(i.templateId)}
                     {i.photosLink && <> · <a className="underline" href={i.photosLink} target="_blank" rel="noreferrer">fotky</a></>}
+                    {i.partnerCode && (i.partnerName
+                      ? <> · kód <strong>{i.partnerCode}</strong> ({i.partnerName}, −{i.discountPercent} %{i.discountedPrice ? `, ${i.discountedPrice.toLocaleString("cs-CZ")} Kč` : ""})</>
+                      : <> · kód <span className="text-red-700">{i.partnerCode} (neplatný)</span></>)}
                   </div>
                   {i.message && <p className="mt-1 whitespace-pre-line text-stone-600">{i.message}</p>}
                 </li>
@@ -268,8 +283,8 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
             </select>
           </label>
           <Field name="contactEmail" label="E-mail páru (upozornění o hostingu)" type="email" defaultValue={sug.contactEmail} />
-          <Field name="photographerName" label="Fotograf (nepovinné)" />
-          <Field name="photographerUrl" label="Web fotografa (nepovinné)" />
+          <Field name="photographerName" label="Fotograf (nepovinné)" defaultValue={sug.photographerName} />
+          <Field name="photographerUrl" label="Web fotografa (nepovinné)" defaultValue={sug.photographerUrl} />
           <Field name="albumPassword" label="Heslo pro hosty (nepovinné)" />
           <label className="flex items-center gap-2 text-sm text-stone-600 sm:col-span-2">
             <input type="checkbox" name="sendEmail" defaultChecked /> Poslat páru e-mailem (odkaz na album, správu a PIN na e-mail páru)
@@ -333,6 +348,7 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
           </div>
         )}
       </section>
+      </>)}
     </Shell>
   );
 }
