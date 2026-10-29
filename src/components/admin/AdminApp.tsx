@@ -150,7 +150,9 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
       const r: { pin: string; editUrl: string } = await api(`/${w.slug}/reset-pin`, { method: "POST" });
       setCreated({ title: `${w.partner1Name} & ${w.partner2Name} (nový PIN)`, pin: r.pin, editUrl: r.editUrl,
         albumUrl: w.albumUrl, packageType: w.packageType, names: `${w.partner1Name} a ${w.partner2Name}` });
-    } catch (e) { setError((e as Error).message); }
+      // Panel s PINem je nahoře stránky – po resetu z dlouhého seznamu by nebyl vidět.
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (e) { setError((e as Error).message); window.scrollTo({ top: 0, behavior: "smooth" }); }
   }
 
   async function setInquiryStatus(i: Inquiry, status: Inquiry["status"]) {
