@@ -11,6 +11,11 @@ const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noimageindex,
 
 const nextConfig: NextConfig = {
   images: {
+    // Album se servíruje i přes hlavní doménu (multi-zone). Tamní /_next/image patří
+    // hlavnímu webu a fotky z /public alba nezná (404), proto optimalizace vždy běží tady.
+    ...(process.env.NEXT_PUBLIC_IMAGE_PATH ?? (process.env.NODE_ENV === "production" ? "https://album.dneszitranavzdy.cz/_next/image" : "")
+      ? { path: process.env.NEXT_PUBLIC_IMAGE_PATH ?? "https://album.dneszitranavzdy.cz/_next/image" }
+      : {}),
     // jen lokálně s IMAGE_DEV_HOSTS (MinIO/moto na localhostu); v produkci vypnuto
     ...(process.env.IMAGE_DEV_HOSTS ? { dangerouslyAllowLocalIP: true } : {}),
     remotePatterns: [
