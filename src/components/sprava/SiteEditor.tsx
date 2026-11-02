@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import type { ArrangeResult, SiteInput } from "@/app/[slug]/sprava/actions";
 import { INFO_TYPES, type SiteView } from "@/lib/invitations";
 import { INVITATION_TEMPLATES } from "@/components/invitation/templates";
+import { CoverUploader, type CoverActions } from "./CoverUploader";
 
 const input = "w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800 outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-200";
 const label = "mb-1 block text-xs font-medium text-stone-600";
@@ -15,7 +16,7 @@ type C = SiteInput["contacts"][number];
 const s = (v?: string | null) => v ?? "";
 
 /** Editor webu pro hosty: texty, šablona pozvánek, program, informace, kontakty, publikace. */
-export function SiteEditor({ slug, site, save }: { slug: string; site: SiteView; save: (i: SiteInput) => Promise<ArrangeResult> }) {
+export function SiteEditor({ slug, site, save, cover }: { slug: string; site: SiteView; save: (i: SiteInput) => Promise<ArrangeResult>; cover: CoverActions }) {
   const [headline, setHeadline] = useState(s(site.headline));
   const [intro, setIntro] = useState(s(site.intro));
   const [invitationText, setInvitationText] = useState(s(site.invitationText));
@@ -30,6 +31,8 @@ export function SiteEditor({ slug, site, save }: { slug: string; site: SiteView;
   ]);
   const [blocks, setBlocks] = useState<B[]>(site.infoBlocks?.length ? site.infoBlocks.map((b) => ({ type: b.type, title: s(b.title), text: s(b.text), url: s(b.url) })) : []);
   const [contacts, setContacts] = useState<C[]>(site.contacts?.map((c) => ({ name: c.name, role: s(c.role), phone: s(c.phone) })) ?? []);
+  const [meals, setMeals] = useState<{ id?: string; label: string; description?: string }[]>(
+    (site.mealOptions ?? []).map((m) => ({ id: m.id, label: m.label, description: s(m.description) })));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
 
@@ -45,7 +48,7 @@ export function SiteEditor({ slug, site, save }: { slug: string; site: SiteView;
   const submit = (publish?: boolean) => start(async () => {
     const pub = publish ?? published;
     const r = await save({ headline, intro, invitationText, invitationTemplateId: templateId, rsvpDeadline: deadline || null, published: pub,
-      program, infoBlocks: blocks, contacts });
+      program, infoBlocks: blocks, contacts, mealOptions: meals });
     if (r.ok) {
       setPublished(pub);
       setMsg({ ok: true, text: publish === undefined ? "Uloženo ✓" : pub ? "Web je zveřejněný ✓" : "Web je skrytý, hosté uvidí jen „připravujeme“." });
@@ -100,6 +103,34 @@ export function SiteEditor({ slug, site, save }: { slug: string; site: SiteView;
             Fotky jsou zatím ukázkové.
           </p>
         </div>
+      </section>
+
+      <section>
+        <h3 className="mb-1 font-medium text-stone-800">Vlastní fotka na pozvánku</h3>
+        <p className="mb-3 text-xs text-stone-500">Nahradí ukázkovou fotku ve všech šablonách, které fotku mají. Nejlépe na výšku.</p>
+        <CoverUploader initialUrl={site.coverUrl ?? null} actions={cover} />
+      </section>
+
+      <section>
+        <h3 className="mb-1 font-medium text-stone-800">Jídlo</h3>
+        <p className="mb-3 text-xs text-stone-500">
+          Když tu zadáte možnosti hlavního jídla, každý host si v odpovědi jedno vybere. Hosté můžou vždycky napsat alergie nebo jinou stravu.
+          Nechcete výběr jídla? Nechte prázdné.
+        </p>
+        <ul className="space-y-2">
+          {meals.map((m, i) => (
+            <li key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+              <input aria-label="Jídlo" className={input} maxLength={80} placeholder="např. Svíčková" value={m.label} onChange={(e) => upd(meals, setMeals, i, { label: e.target.value })} />
+              <input aria-label="Popis jídla" className={input} maxLength={300} placeholder="Popis (nepovinné)" value={m.description ?? ""} onChange={(e) => upd(meals, setMeals, i, { description: e.target.value })} />
+              <button type="button" onClick={() => setMeals(meals.filter((_, j) => j !== i))} className="text-xs text-stone-500 hover:text-red-700">Odebrat</button>
+            </li>
+          ))}
+        </ul>
+        {meals.length < 8 && (
+          <button type="button" onClick={() => setMeals([...meals, { label: "", description: "" }])}
+            className="mt-3 rounded-full border border-stone-300 px-4 py-1.5 text-sm text-stone-700 hover:bg-stone-100">+ Přidat jídlo</button>
+        )}
+        {meals.length > 0 && <p className="mt-2 text-xs text-stone-500">Kdo už odpověděl, výběr jídla nemá. Můžete ho poprosit, ať odpověď upraví.</p>}
       </section>
 
       <section>

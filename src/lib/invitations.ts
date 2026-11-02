@@ -4,15 +4,18 @@ import { API_BASE } from "@/lib/albumAccess";
 export type ProgramItem = { time?: string | null; title: string; place?: string | null; address?: string | null; mapUrl?: string | null; note?: string | null };
 export type InfoBlock = { type: string; title?: string | null; text?: string | null; url?: string | null };
 export type Contact = { name: string; role?: string | null; phone?: string | null };
+export type MealOption = { id: string; label: string; description?: string | null };
+export type Person = { name?: string | null; mealId?: string | null; diet?: string | null };
 
 export type SiteView = {
   slug: string; partner1Name: string; partner2Name: string; weddingDate?: string | null;
   published: boolean; headline?: string | null; intro?: string | null; invitationText?: string | null;
   invitationTemplateId?: string | null; rsvpDeadline?: string | null;
   program: ProgramItem[]; infoBlocks: InfoBlock[]; contacts: Contact[]; weddingId: string; siteUrl: string;
+  mealOptions?: MealOption[]; coverUrl?: string | null;
 };
 
-export type RsvpResponse = { attending: boolean; peopleCount: number; guestNames?: string | null; message?: string | null; updatedAt?: string | null };
+export type RsvpResponse = { attending: boolean; peopleCount: number; guestNames?: string | null; message?: string | null; updatedAt?: string | null; people?: Person[] };
 
 export type InvitationView = {
   slug: string; partner1Name: string; partner2Name: string; weddingDate?: string | null;
@@ -20,6 +23,7 @@ export type InvitationView = {
   rsvpDeadline?: string | null; rsvpOpen: boolean; siteAvailable: boolean;
   firstTime?: string | null; firstPlace?: string | null; firstAddress?: string | null; firstMapUrl?: string | null;
   response?: RsvpResponse | null; weddingStatus: string;
+  mealOptions?: MealOption[]; coverUrl?: string | null;
 };
 
 export type AdminInvitation = {
@@ -30,6 +34,7 @@ export type AdminInvitation = {
 export type InvitationSummary = {
   invitations: number; attending: number; declined: number; pending: number;
   attendingPeople: number; invitedPeople: number; notSent: number;
+  meals?: { id: string; label: string; count: number }[]; withDiet?: number; withoutMeal?: number;
 };
 
 export const INFO_TYPES: { id: string; label: string; icon: string }[] = [

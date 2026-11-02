@@ -21,9 +21,12 @@ const DEFAULT_TEXT = "Budeme moc rádi, když tenhle den strávíte s námi.";
  * Pozvánka v jedné z šablon. Mobil první: jeden sloupec, max. šířka ~34 rem.
  * children = místo pro odpověď (RSVP formulář), footer = odkaz na informace pro hosty.
  */
-export function InvitationCard({ t, d, children, footer, compact = false }: {
+export function InvitationCard({ t: base, d, children, footer, compact = false, photoUrl }: {
   t: InvitationTemplate; d: InvitationCardData; children?: ReactNode; footer?: ReactNode; compact?: boolean;
+  /** vlastní titulní fotka páru; null = ukázková fotka šablony */
+  photoUrl?: string | null;
 }) {
+  const t = photoUrl && base.photo ? { ...base, photo: photoUrl } : base;
   const names = (
     <h1 className={`leading-[1.05] ${compact ? "text-3xl" : "text-[2.6rem] sm:text-6xl"} ${t.uppercaseNames ? "uppercase tracking-[0.12em]" : ""}`}
       style={{ fontFamily: t.heading, fontStyle: t.italic ? "italic" : "normal", fontWeight: t.uppercaseNames ? 500 : 400, color: t.text }}>

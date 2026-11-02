@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { TEMPLATES } from "@/themes/catalog";
 import { AdminPartners } from "./AdminPartners";
+import { AdminCrossSell } from "./AdminCrossSell";
 
 /**
  * Admin (jen pro nás): zakládání alb, přehled, edit odkaz + PIN, změna stavu.
@@ -16,6 +17,8 @@ type Wedding = {
   id: string; slug: string; partner1Name: string; partner2Name: string; weddingDate?: string;
   status: Status; packageType?: Pkg; expiresAt?: string; templateId?: string; photoSetKey?: string;
   passwordProtected: boolean; albumUrl: string; editUrl: string; createdAt?: string; contactEmail?: string;
+  /** jen přípravný web a pozvánky, bez alba (podklad pro nabídku alba se slevou) */
+  preWeddingOnly?: boolean;
 };
 /** Výsledek automatického e-mailu páru (BE AlbumAccessMailer.Result). */
 type MailResult = { status: "SENT" | "NOT_REQUESTED" | "NO_CONTACT_EMAIL" | "FAILED"; to?: string; error?: string };
@@ -76,7 +79,7 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
   const [showDone, setShowDone] = useState(false);
   const [fromInquiry, setFromInquiry] = useState<Inquiry | null>(null);
   const [resetSendEmail, setResetSendEmail] = useState(true);
-  const [tab, setTab] = useState<"alba" | "partneri">("alba");
+  const [tab, setTab] = useState<"alba" | "partneri" | "crosssell">("alba");
 
   useEffect(() => { setKey(sessionStorage.getItem(KEY)); }, []);
 
@@ -182,13 +185,13 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
       </header>
 
       <nav className="mb-6 flex gap-2 text-sm" aria-label="Sekce adminu">
-        {([["alba", "Alba a poptávky"], ["partneri", "Partneři"]] as const).map(([t, l]) => (
+        {([["alba", "Alba a poptávky"], ["partneri", "Partneři"], ["crosssell", "Nabídka alba"]] as const).map(([t, l]) => (
           <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined}
             className={`rounded-full px-4 py-1.5 ${tab === t ? "bg-stone-800 text-white" : "bg-white text-stone-600 hover:text-stone-900"}`}>{l}</button>
         ))}
       </nav>
 
-      {tab === "partneri" ? <AdminPartners api={api} /> : (<>
+      {tab === "partneri" ? <AdminPartners api={api} /> : tab === "crosssell" ? <AdminCrossSell api={api} /> : (<>
       {error && <p role="alert" className="mb-6 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
       {created && (
@@ -308,7 +311,7 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-xs uppercase tracking-wide text-stone-500">
-                <tr><th className="py-2 pr-3">Pár / slug</th><th className="pr-3">Svatba</th><th className="pr-3">Balíček</th><th className="pr-3">Hosting do</th><th className="pr-3">Stav</th><th /></tr>
+                <tr><th className="py-2 pr-3">Pár / slug</th><th className="pr-3">Svatba</th><th className="pr-3">Balíček</th><th className="pr-3">Hosting do</th><th className="pr-3">Stav</th><th className="pr-3">Jen web</th><th /></tr>
               </thead>
               <tbody>
                 {list.map((w) => (
@@ -336,6 +339,14 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
                       }} className="rounded border border-stone-300 px-1 py-0.5">
                         {(Object.keys(STATUS_LABEL) as Status[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
                       </select>
+                    </td>
+                    <td className="pr-3">
+                      <input type="checkbox" aria-label="Jen přípravný web (bez alba)" title="Jen přípravný web a pozvánky, bez alba"
+                        checked={!!w.preWeddingOnly}
+                        onChange={async (e) => {
+                          try { await api(`/${encodeURIComponent(w.slug)}`, { method: "PATCH", body: JSON.stringify({ preWeddingOnly: e.target.checked }) }, "/admin/cross-sell"); load(); }
+                          catch (err) { setError((err as Error).message); }
+                        }} />
                     </td>
                     <td className="space-x-3 whitespace-nowrap text-xs">
                       <Copy text={w.editUrl} label="Edit odkaz" />

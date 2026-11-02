@@ -3,7 +3,7 @@ import {
   adminFetch, arrangeAlbum, arrangeChapters, arrangeDeletePhoto, arrangeOrder, arrangePhoto,
   login, logout, photoUploadUrl, registerPhoto, saveGiftThanks, saveSettings, setMessageApproved,
   saveSite, createInvitation, bulkInvitations, updateInvitation, deleteInvitation, regenerateInvitationLink,
-  markInvitationSent, clearInvitationResponse,
+  markInvitationSent, clearInvitationResponse, coverUploadUrl, setCover, deleteCover,
 } from "./actions";
 import { SiteEditor } from "@/components/sprava/SiteEditor";
 import { InvitationsManager } from "@/components/sprava/InvitationsManager";
@@ -57,7 +57,7 @@ export default async function SpravaPage({ params, searchParams }: {
   // Výchozí záložka: před svatbou Pozvánky, potom Fotky.
   const beforeWedding = !ov.weddingDate || ov.weddingDate >= new Date().toISOString().slice(0, 10);
   const tab: Tab = tabFromUrl ?? (beforeWedding ? "pozvanky" : "fotky");
-  const site: SiteView | null = PRE_WEDDING_TABS.has(tab)
+  const site: SiteView | null = PRE_WEDDING_TABS.has(tab as string)
     ? await adminFetch(slug, "/site").then((r) => (r.ok ? r.json() : null)).catch(() => null)
     : null;
   const invitations: AdminInvitation[] = tab === "pozvanky"
@@ -120,6 +120,7 @@ export default async function SpravaPage({ params, searchParams }: {
             {site && !site.published && <> Vzhled a text pozvánky nastavíte v záložce <a href="?tab=web" className="underline">Web pro hosty</a>.</>}
           </p>
           <InvitationsManager slug={slug} items={invitations} summary={summary} couple={`${ov.partner1Name} a ${ov.partner2Name}`}
+            meals={site?.mealOptions ?? []}
             actions={{
               create: createInvitation.bind(null, slug), bulk: bulkInvitations.bind(null, slug), update: updateInvitation.bind(null, slug),
               remove: deleteInvitation.bind(null, slug), regenerate: regenerateInvitationLink.bind(null, slug),
@@ -134,7 +135,8 @@ export default async function SpravaPage({ params, searchParams }: {
           <p className="mb-5 text-sm text-stone-500">
             Program, místa, ubytování a další praktické věci. Hosté web otevřou z pozvánky nebo na adrese alba. Po svatbě se tu místo něj ukáže album.
           </p>
-          {site ? <SiteEditor slug={slug} site={site} save={saveSite.bind(null, slug)} />
+          {site ? <SiteEditor slug={slug} site={site} save={saveSite.bind(null, slug)}
+              cover={{ uploadUrl: coverUploadUrl.bind(null, slug), set: setCover.bind(null, slug), remove: deleteCover.bind(null, slug) }} />
             : <p className="text-sm text-red-700">Web se nepodařilo načíst. Zkuste stránku obnovit.</p>}
         </section>
       )}
