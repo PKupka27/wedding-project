@@ -200,3 +200,78 @@ export async function arrangeDeletePhoto(slug: string, photoId: string): Promise
   if (!r.ok && r.status !== 404) return { ok: false, error: "Fotku se nepodařilo smazat." };
   return { ok: true, data: null };
 }
+
+// ── Pozvánky a web pro hosty (BE invitation/SiteAdminController) ─────────────
+
+async function jsonCall<T>(slug: string, path: string, method: string, body?: unknown): Promise<ArrangeResult<T>> {
+  let r: Response;
+  try {
+    r = await adminFetch(slug, path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch {
+    return { ok: false, error: "Server je nedostupný." };
+  }
+  if (r.status === 401) return { ok: false, error: "Přihlášení vypršelo, zadejte PIN znovu." };
+  if (!r.ok) {
+    const b = await r.json().catch(() => null);
+    return { ok: false, error: b?.message ?? b?.detail ?? `Uložení se nezdařilo (${r.status}).` };
+  }
+  return { ok: true, data: (await r.json().catch(() => null)) as T };
+}
+
+export type SiteInput = {
+  headline?: string; intro?: string; invitationText?: string; invitationTemplateId?: string;
+  rsvpDeadline?: string | null; published?: boolean;
+  program: { time?: string; title: string; place?: string; address?: string; mapUrl?: string; note?: string }[];
+  infoBlocks: { type: string; title?: string; text?: string; url?: string }[];
+  contacts: { name: string; role?: string; phone?: string }[];
+};
+
+export async function saveSite(slug: string, input: SiteInput) {
+  const res = await jsonCall(slug, "/site", "PUT", { ...input, rsvpDeadline: input.rsvpDeadline || null });
+  if (res.ok) revalidatePath(`/${slug}`);
+  return res;
+}
+
+export type InvitationInput = { addressee: string; maxPeople: number; email?: string; note?: string; templateId?: string };
+
+export async function createInvitation(slug: string, input: InvitationInput) {
+  const r = await jsonCall(slug, "/invitations", "POST", input);
+  revalidatePath(`/${slug}/sprava`);
+  return r;
+}
+
+export async function bulkInvitations(slug: string, text: string) {
+  const r = await jsonCall<unknown[]>(slug, "/invitations/bulk", "POST", { text });
+  revalidatePath(`/${slug}/sprava`);
+  return r;
+}
+
+export async function updateInvitation(slug: string, id: string, input: InvitationInput) {
+  const r = await jsonCall(slug, `/invitations/${encodeURIComponent(id)}`, "PUT", input);
+  revalidatePath(`/${slug}/sprava`);
+  return r;
+}
+
+export async function deleteInvitation(slug: string, id: string) {
+  const r = await jsonCall(slug, `/invitations/${encodeURIComponent(id)}`, "DELETE");
+  revalidatePath(`/${slug}/sprava`);
+  return r;
+}
+
+export async function regenerateInvitationLink(slug: string, id: string) {
+  const r = await jsonCall(slug, `/invitations/${encodeURIComponent(id)}/regenerate-token`, "POST");
+  revalidatePath(`/${slug}/sprava`);
+  return r;
+}
+
+export async function markInvitationSent(slug: string, id: string, invited: boolean) {
+  const r = await jsonCall(slug, `/invitations/${encodeURIComponent(id)}/invited?invited=${invited}`, "POST");
+  revalidatePath(`/${slug}/sprava`);
+  return r;
+}
+
+export async function clearInvitationResponse(slug: string, id: string) {
+  const r = await jsonCall(slug, `/invitations/${encodeURIComponent(id)}/response`, "DELETE");
+  revalidatePath(`/${slug}/sprava`);
+  return r;
+}

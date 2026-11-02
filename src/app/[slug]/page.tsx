@@ -13,6 +13,9 @@ import { unlockAlbum } from "./actions";
 import { fetchAlbumPhotos } from "@/lib/albumPhotos";
 import { PreEventPage } from "@/components/status/PreEventPage";
 import { AlbumClosedPage } from "@/components/status/AlbumClosedPage";
+import { fetchSite } from "@/lib/invitations";
+import { WeddingInfoSite } from "@/components/site/WeddingInfoSite";
+import { GuestBook } from "@/components/GuestBook";
 
 // ── statické foto-sety (jen alba s výslovně nastaveným photoSetKey, např. tomasmisa13062026) ──
 
@@ -82,6 +85,15 @@ export default async function SlugPage(
     return <AlbumClosedPage coupleNames={coupleNames} date={date} />;
   }
   if (data.status === "PRE_EVENT") {
+    // Před svatbou: když pár publikoval web pro hosty, ukážeme ho (vzkazník zůstává dole),
+    // jinak dosavadní „Album se připravuje“.
+    const site = await fetchSite(slug, { albumToken: (await cookies()).get(albumCookieName(slug))?.value });
+    if (site) {
+      return (
+        <WeddingInfoSite site={site}
+          after={apiUrl ? <GuestBook weddingId={data.id} apiUrl={apiUrl} variant="light" /> : undefined} />
+      );
+    }
     return <PreEventPage coupleNames={coupleNames} date={date} weddingId={data.id} apiUrl={apiUrl} />;
   }
 

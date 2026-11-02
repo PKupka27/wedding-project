@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import {
   adminFetch, arrangeAlbum, arrangeChapters, arrangeDeletePhoto, arrangeOrder, arrangePhoto,
   login, logout, photoUploadUrl, registerPhoto, saveGiftThanks, saveSettings, setMessageApproved,
+  saveSite, createInvitation, bulkInvitations, updateInvitation, deleteInvitation, regenerateInvitationLink,
+  markInvitationSent, clearInvitationResponse,
 } from "./actions";
+import { SiteEditor } from "@/components/sprava/SiteEditor";
+import { InvitationsManager } from "@/components/sprava/InvitationsManager";
+import type { AdminInvitation, InvitationSummary, SiteView } from "@/lib/invitations";
 import { ArrangeBoard, type BoardChapter } from "@/components/sprava/ArrangeBoard";
 import { PhotoUploader } from "@/components/sprava/PhotoUploader";
 import { GiftThanksForm, PinLogin, SettingsForm } from "@/components/sprava/SpravaForms";
@@ -20,6 +25,8 @@ type Overview = {
 type Msg = { id: string; author: string; text: string; createdAt: string; photos: string[]; approved: boolean };
 
 const BASE_TABS = [
+  { id: "pozvanky", label: "Pozvánky" },
+  { id: "web", label: "Web pro hosty" },
   { id: "fotky", label: "Fotky a uspořádání" },
   { id: "nastaveni", label: "Nastavení" },
   { id: "vzkazy", label: "Vzkazy" },
@@ -28,13 +35,14 @@ const BASE_TABS = [
 // Záložka Výročí jen při zapnutém feature flagu (NEXT_PUBLIC_ANNIVERSARY_ENABLED), jinak se UI nemění.
 const TABS = ANNIVERSARY_ENABLED ? ([...BASE_TABS, { id: "vyroci", label: "Výročí" }] as const) : BASE_TABS;
 type Tab = (typeof BASE_TABS)[number]["id"] | "vyroci";
+const PRE_WEDDING_TABS = new Set(["pozvanky", "web"]);
 
 export default async function SpravaPage({ params, searchParams }: {
   params: Promise<{ slug: string }>; searchParams: Promise<{ tab?: string }>;
 }) {
   const { slug } = await params;
   const tabParam = (await searchParams).tab;
-  const tab: Tab = (TABS as readonly { id: string }[]).some((t) => t.id === tabParam) ? (tabParam as Tab) : "fotky";
+  const tabFromUrl = (TABS as readonly { id: string }[]).some((t) => t.id === tabParam) ? (tabParam as Tab) : null;
 
   let res: Response | null = null;
   try { res = await adminFetch(slug, ""); } catch { res = null; }
@@ -46,6 +54,18 @@ export default async function SpravaPage({ params, searchParams }: {
     return <Shell><PinLogin action={login.bind(null, slug)} /></Shell>;
   }
   const ov: Overview = await res.json();
+  // Výchozí záložka: před svatbou Pozvánky, potom Fotky.
+  const beforeWedding = !ov.weddingDate || ov.weddingDate >= new Date().toISOString().slice(0, 10);
+  const tab: Tab = tabFromUrl ?? (beforeWedding ? "pozvanky" : "fotky");
+  const site: SiteView | null = PRE_WEDDING_TABS.has(tab)
+    ? await adminFetch(slug, "/site").then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    : null;
+  const invitations: AdminInvitation[] = tab === "pozvanky"
+    ? await adminFetch(slug, "/invitations").then((r) => (r.ok ? r.json() : [])).catch(() => [])
+    : [];
+  const summary: InvitationSummary | null = tab === "pozvanky"
+    ? await adminFetch(slug, "/invitations/summary").then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    : null;
   const photos: { chapters: BoardChapter[]; heroPhotoId?: string | null; photoLimit?: number | null; photoCount?: number | null } = tab === "fotky"
     ? await adminFetch(slug, "/photos").then((r) => (r.ok ? r.json() : { chapters: [] })).catch(() => ({ chapters: [] }))
     : { chapters: [] };
@@ -82,14 +102,42 @@ export default async function SpravaPage({ params, searchParams }: {
         </div>
       </header>
 
-      <nav aria-label="Sekce správy" className="mb-8 flex gap-1 rounded-full bg-white p-1 text-sm shadow-sm">
+      <nav aria-label="Sekce správy" className="mb-8 flex gap-1 overflow-x-auto rounded-full bg-white p-1 text-sm shadow-sm">
         {TABS.map((t) => (
           <a key={t.id} href={`?tab=${t.id}`} aria-current={tab === t.id ? "page" : undefined}
-            className={`flex-1 rounded-full px-4 py-2 text-center ${tab === t.id ? "bg-stone-800 text-white" : "text-stone-600 hover:bg-stone-100"}`}>
+            className={`flex-1 whitespace-nowrap rounded-full px-4 py-2 text-center ${tab === t.id ? "bg-stone-800 text-white" : "text-stone-600 hover:bg-stone-100"}`}>
             {t.label}
           </a>
         ))}
       </nav>
+
+      {tab === "pozvanky" && (
+        <section className="mb-12 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="pozvanky">
+          <h2 id="pozvanky" className="mb-1 text-lg font-medium text-stone-800">Pozvánky a odpovědi</h2>
+          <p className="mb-5 text-sm text-stone-500">
+            Každý host nebo rodina dostane vlastní odkaz s oslovením, které napíšete. Odkaz pošlete třeba přes WhatsApp nebo SMS,
+            host na něm potvrdí účast a vy tady hned vidíte, kdo přijde.
+            {site && !site.published && <> Vzhled a text pozvánky nastavíte v záložce <a href="?tab=web" className="underline">Web pro hosty</a>.</>}
+          </p>
+          <InvitationsManager slug={slug} items={invitations} summary={summary} couple={`${ov.partner1Name} a ${ov.partner2Name}`}
+            actions={{
+              create: createInvitation.bind(null, slug), bulk: bulkInvitations.bind(null, slug), update: updateInvitation.bind(null, slug),
+              remove: deleteInvitation.bind(null, slug), regenerate: regenerateInvitationLink.bind(null, slug),
+              markSent: markInvitationSent.bind(null, slug), clearResponse: clearInvitationResponse.bind(null, slug),
+            }} />
+        </section>
+      )}
+
+      {tab === "web" && (
+        <section className="mb-12 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="web">
+          <h2 id="web" className="mb-1 text-lg font-medium text-stone-800">Web pro hosty</h2>
+          <p className="mb-5 text-sm text-stone-500">
+            Program, místa, ubytování a další praktické věci. Hosté web otevřou z pozvánky nebo na adrese alba. Po svatbě se tu místo něj ukáže album.
+          </p>
+          {site ? <SiteEditor slug={slug} site={site} save={saveSite.bind(null, slug)} />
+            : <p className="text-sm text-red-700">Web se nepodařilo načíst. Zkuste stránku obnovit.</p>}
+        </section>
+      )}
 
       {tab === "nastaveni" && (
       <section className="mb-12 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="nastaveni">
