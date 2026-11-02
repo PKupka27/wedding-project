@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import type { ArrangeResult, InvitationInput } from "@/app/[slug]/sprava/actions";
 import { osob, type AdminInvitation, type InvitationSummary } from "@/lib/invitations";
 import { INVITATION_TEMPLATES } from "@/components/invitation/templates";
+import QRCode from "qrcode";
 
 const input = "w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800 outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-200";
 
@@ -19,8 +20,9 @@ type Actions = {
 
 type Filter = "all" | "yes" | "no" | "pending" | "notSent";
 
-export function InvitationsManager({ slug, items, summary, couple, actions }: {
+export function InvitationsManager({ slug, items, summary, couple, actions, meals = [] }: {
   slug: string; items: AdminInvitation[]; summary: InvitationSummary | null; couple: string; actions: Actions;
+  meals?: { id: string; label: string }[];
 }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +50,25 @@ export function InvitationsManager({ slug, items, summary, couple, actions }: {
     copy(message(i), "Text zprávy");
   };
 
+  const mealLabel = (id?: string | null) => meals.find((m) => m.id === id)?.label;
+  const downloadQr = async (i: AdminInvitation) => {
+    try {
+      const data = await QRCode.toDataURL(i.url, { width: 1024, margin: 2, errorCorrectionLevel: "M" });
+      const a = document.createElement("a");
+      a.href = data;
+      a.download = `pozvanka-${i.addressee.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.png`;
+      a.click();
+    } catch { setError("QR kód se nepodařilo vytvořit."); }
+  };
+  const importFile = async (f: File) => {
+    if (f.size > 200_000) { setError("Soubor je moc velký (max. 200 kB)."); return; }
+    const buf = await f.arrayBuffer();
+    // Excel ukládá CSV v UTF-8 (s BOM) nebo ve Windows-1250
+    let text = new TextDecoder("utf-8").decode(buf);
+    if (text.includes("\uFFFD")) text = new TextDecoder("windows-1250").decode(buf);
+    run(() => actions.bulk(text), "Hosté ze souboru přidaní ✓");
+  };
+
   const shown = items.filter((i) => {
     if (filter === "yes") return i.response?.attending;
     if (filter === "no") return i.response && !i.response.attending;
@@ -59,12 +80,24 @@ export function InvitationsManager({ slug, items, summary, couple, actions }: {
   return (
     <div className="space-y-8">
       {summary && summary.invitations > 0 && (
+        <>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Stat label="Přijde" value={`${summary.attendingPeople}`} sub={`z ${summary.invitedPeople} pozvaných`} onClick={() => setFilter("yes")} />
           <Stat label="Potvrdili" value={`${summary.attending}`} sub="pozvánek" onClick={() => setFilter("yes")} />
           <Stat label="Nepřijdou" value={`${summary.declined}`} sub="pozvánek" onClick={() => setFilter("no")} />
           <Stat label="Čekáme" value={`${summary.pending}`} sub={summary.notSent ? `${summary.notSent} ještě neodesláno` : "na odpověď"} onClick={() => setFilter("pending")} />
         </dl>
+        {((summary.meals?.length ?? 0) > 0 || (summary.withDiet ?? 0) > 0) && (
+          <div className="rounded-xl bg-stone-50 p-4 text-sm text-stone-700">
+            <p className="mb-2 text-[11px] uppercase tracking-wider text-stone-500">Jídlo pro kuchyni</p>
+            <ul className="flex flex-wrap gap-x-6 gap-y-1">
+              {summary.meals?.map((m) => <li key={m.id}><span className="font-medium">{m.count}×</span> {m.label}</li>)}
+              {(summary.withoutMeal ?? 0) > 0 && <li className="text-stone-500">{summary.withoutMeal}× zatím bez výběru</li>}
+              {(summary.withDiet ?? 0) > 0 && <li className="text-stone-500">{summary.withDiet}× zvláštní strava (viz odpovědi nebo CSV)</li>}
+            </ul>
+          </div>
+        )}
+        </>
       )}
 
       <AddForm busy={pending} onSubmit={(v, reset) => run(async () => { const r = await actions.create(v); if (r.ok) reset(); return r; }, "Pozvánka přidaná ✓")} />
@@ -73,6 +106,11 @@ export function InvitationsManager({ slug, items, summary, couple, actions }: {
         <button type="button" onClick={() => setBulkOpen(!bulkOpen)} className="text-sm text-stone-600 underline underline-offset-4">
           {bulkOpen ? "Zavřít hromadné vložení" : "Vložit víc hostů najednou"}
         </button>
+        <label className="ml-4 cursor-pointer text-sm text-stone-600 underline underline-offset-4">
+          Nahrát CSV z Excelu
+          <input type="file" accept=".csv,text/csv,text/plain" className="hidden"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ""; }} />
+        </label>
         {bulkOpen && <BulkForm busy={pending} onSubmit={(text, reset) => run(async () => {
           const r = await actions.bulk(text);
           if (r.ok) { reset(); setBulkOpen(false); }
@@ -89,7 +127,8 @@ export function InvitationsManager({ slug, items, summary, couple, actions }: {
           {([["all", "Všechny"], ["yes", "Přijdou"], ["no", "Nepřijdou"], ["pending", "Bez odpovědi"], ["notSent", "Neodeslané"]] as const).map(([id, l]) => (
             <button key={id} onClick={() => setFilter(id)} className={`rounded-full px-3 py-1 ${filter === id ? "bg-stone-800 text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"}`}>{l}</button>
           ))}
-          <a href={`/${slug}/sprava/pozvanky-export`} className="ml-auto rounded-full border border-stone-300 px-3 py-1 text-stone-700 hover:bg-stone-100">Stáhnout CSV (Excel)</a>
+          <a href={`/${slug}/sprava/qr-tisk`} target="_blank" rel="noopener noreferrer" className="ml-auto rounded-full border border-stone-300 px-3 py-1 text-stone-700 hover:bg-stone-100">Tisk QR kódů</a>
+          <a href={`/${slug}/sprava/pozvanky-export`} className="rounded-full border border-stone-300 px-3 py-1 text-stone-700 hover:bg-stone-100">Stáhnout CSV (Excel)</a>
         </div>
       )}
 
@@ -115,6 +154,13 @@ export function InvitationsManager({ slug, items, summary, couple, actions }: {
                 {i.response && (
                   <div className="mt-2 rounded-lg bg-stone-50 px-3 py-2 text-sm text-stone-700">
                     {i.response.attending ? <>Přijde {osob(i.response.peopleCount)}{i.response.guestNames ? `: ${i.response.guestNames}` : ""}</> : "Nepřijde"}
+                    {i.response.attending && (i.response.people?.length ?? 0) > 0 && (
+                      <ul className="mt-1 text-xs text-stone-600">
+                        {i.response.people!.map((p, k) => (
+                          <li key={k}>{p.name || `Host ${k + 1}`}{mealLabel(p.mealId) ? `: ${mealLabel(p.mealId)}` : ""}{p.diet ? ` · ${p.diet}` : ""}</li>
+                        ))}
+                      </ul>
+                    )}
                     {i.response.message && <p className="mt-1 whitespace-pre-line text-stone-600">„{i.response.message}“</p>}
                   </div>
                 )}
@@ -122,6 +168,7 @@ export function InvitationsManager({ slug, items, summary, couple, actions }: {
                 <div className="mt-3 flex flex-wrap gap-2 text-xs">
                   <button onClick={() => copy(i.url, "Odkaz")} className="rounded-full bg-stone-800 px-3 py-1.5 text-white hover:bg-stone-700">Kopírovat odkaz</button>
                   <button onClick={() => share(i)} className="rounded-full border border-stone-300 px-3 py-1.5 text-stone-700 hover:bg-stone-100">Poslat zprávou</button>
+                  <button onClick={() => downloadQr(i)} className="rounded-full border border-stone-300 px-3 py-1.5 text-stone-700 hover:bg-stone-100">QR kód</button>
                   <a href={i.url} target="_blank" rel="noopener noreferrer" className="rounded-full border border-stone-300 px-3 py-1.5 text-stone-700 hover:bg-stone-100">Otevřít</a>
                   <button disabled={pending} onClick={() => run(() => actions.markSent(i.id, !i.invitedAt))} className="rounded-full border border-stone-300 px-3 py-1.5 text-stone-700 hover:bg-stone-100">
                     {i.invitedAt ? "Označit jako neodeslané" : "Označit jako odeslané"}
@@ -222,7 +269,7 @@ function BulkForm({ busy, onSubmit }: { busy: boolean; onSubmit: (text: string, 
   const [text, setText] = useState("");
   return (
     <form onSubmit={(e) => { e.preventDefault(); onSubmit(text, () => setText("")); }} className="mt-3 space-y-2 rounded-xl bg-stone-50 p-4">
-      <label htmlFor="bulk" className="block text-sm text-stone-700">Jeden host nebo rodina na řádek. Počet osob a e-mail můžete oddělit středníkem.</label>
+      <label htmlFor="bulk" className="block text-sm text-stone-700">Jeden host nebo rodina na řádek. Počet osob a e-mail můžete oddělit středníkem. Funguje i vložení sloupců zkopírovaných z Excelu.</label>
       <textarea id="bulk" rows={6} className={`${input} font-mono`} value={text} onChange={(e) => setText(e.target.value)}
         placeholder={"Honza s rodinou; 4\nKuba +1\nBabička Věra; 1; vera@example.cz"} />
       <button disabled={busy || !text.trim()} className="rounded-full bg-stone-800 px-5 py-2 text-sm text-white hover:bg-stone-700 disabled:opacity-50">Přidat všechny</button>

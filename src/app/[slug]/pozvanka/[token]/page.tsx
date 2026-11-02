@@ -33,6 +33,7 @@ export default async function InvitationPage({ params }: { params: Promise<{ slu
   return (
     <InvitationCard
       t={t}
+      photoUrl={inv.coverUrl}
       d={{
         addressee: inv.addressee, partner1Name: inv.partner1Name, partner2Name: inv.partner2Name, date,
         invitationText: inv.invitationText, time: inv.firstTime, place: inv.firstPlace, address: inv.firstAddress, mapUrl: inv.firstMapUrl,
@@ -58,6 +59,7 @@ export default async function InvitationPage({ params }: { params: Promise<{ slu
           action={submitRsvp.bind(null, slug, token)}
           t={t}
           maxPeople={inv.maxPeople}
+          meals={inv.mealOptions ?? []}
           initial={inv.response}
           open={inv.rsvpOpen}
           deadline={inv.rsvpDeadline ? formatWeddingDate(inv.rsvpDeadline) : undefined}

@@ -2,19 +2,27 @@
 
 import { useActionState, useEffect, useState } from "react";
 import type { RsvpState } from "@/app/[slug]/pozvanka/actions";
-import type { RsvpResponse } from "@/lib/invitations";
+import type { MealOption, Person, RsvpResponse } from "@/lib/invitations";
 import type { InvitationTemplate } from "./templates";
 
 type Action = (p: RsvpState, fd: FormData) => Promise<RsvpState>;
 
-export function RsvpForm({ action, t, maxPeople, initial, open, deadline }: {
+export function RsvpForm({ action, t, maxPeople, initial, open, deadline, meals = [] }: {
   action: Action; t: InvitationTemplate; maxPeople: number; initial?: RsvpResponse | null; open: boolean; deadline?: string;
+  meals?: MealOption[];
 }) {
   const [state, formAction, pending] = useActionState(action, { ok: false, response: initial ?? null });
   const current = state.response ?? null;
   const [editing, setEditing] = useState(!current);
   useEffect(() => { if (state.ok) setEditing(false); }, [state]);
   const [attending, setAttending] = useState<"yes" | "no" | "">(current ? (current.attending ? "yes" : "no") : "");
+  const [count, setCount] = useState<number>(current?.attending && current.peopleCount ? current.peopleCount : maxPeople);
+  const [people, setPeople] = useState<Person[]>(() => {
+    const init = current?.people ?? [];
+    return Array.from({ length: maxPeople }, (_, i) => init[i] ?? { name: i === 0 && current?.guestNames ? current.guestNames : "", mealId: "", diet: "" });
+  });
+  const setPerson = (i: number, patch: Partial<Person>) => setPeople(people.map((p, j) => (j === i ? { ...p, ...patch } : p)));
+  const mealLabel = (id?: string | null) => meals.find((m) => m.id === id)?.label;
 
   const field = "w-full rounded-xl border px-4 py-3 text-base outline-none focus:ring-2";
   const fieldStyle = { borderColor: `${t.muted}66`, background: "rgba(255,255,255,0.6)", color: "#222" } as const;
@@ -30,6 +38,15 @@ export function RsvpForm({ action, t, maxPeople, initial, open, deadline }: {
             Přijde {current.peopleCount} {current.peopleCount === 1 ? "osoba" : current.peopleCount <= 4 ? "osoby" : "osob"}
             {current.guestNames ? `: ${current.guestNames}` : ""}
           </p>
+        )}
+        {current.attending && (current.people?.length ?? 0) > 0 && (
+          <ul className="mt-2 space-y-0.5 text-sm" style={{ color: t.muted }}>
+            {current.people!.map((p, i) => (
+              <li key={i}>
+                {p.name || `Host ${i + 1}`}{mealLabel(p.mealId) ? `: ${mealLabel(p.mealId)}` : ""}{p.diet ? ` (${p.diet})` : ""}
+              </li>
+            ))}
+          </ul>
         )}
         {open ? (
           <button type="button" onClick={() => setEditing(true)} className="mt-4 text-sm underline underline-offset-4" style={{ color: t.accent }}>
@@ -73,7 +90,7 @@ export function RsvpForm({ action, t, maxPeople, initial, open, deadline }: {
           {maxPeople > 1 ? (
             <div>
               <label htmlFor="peopleCount" className="mb-1 block text-sm">Kolik vás přijde?</label>
-              <select id="peopleCount" name="peopleCount" defaultValue={String(current?.peopleCount || maxPeople)} className={field} style={fieldStyle}>
+              <select id="peopleCount" name="peopleCount" value={String(count)} onChange={(e) => setCount(Number(e.target.value))} className={field} style={fieldStyle}>
                 {Array.from({ length: maxPeople }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
               <p className="mt-1 text-xs" style={{ color: t.muted }}>Na pozvánku můžete přijít nejvýš {maxPeople}.</p>
@@ -81,13 +98,27 @@ export function RsvpForm({ action, t, maxPeople, initial, open, deadline }: {
           ) : (
             <input type="hidden" name="peopleCount" value="1" />
           )}
-          {maxPeople > 1 && (
-            <div>
-              <label htmlFor="guestNames" className="mb-1 block text-sm">Kdo přijde? <span style={{ color: t.muted }}>(nepovinné)</span></label>
-              <input id="guestNames" name="guestNames" maxLength={300} defaultValue={current?.guestNames ?? ""} placeholder="např. Kuba a Eva"
-                className={field} style={fieldStyle} />
-            </div>
-          )}
+          <input type="hidden" name="people" value={JSON.stringify(people.slice(0, maxPeople > 1 ? count : 1))} />
+          <div className="space-y-3">
+            {people.slice(0, maxPeople > 1 ? count : 1).map((p, i) => (
+              <fieldset key={i} className="space-y-2 rounded-xl border p-3" style={{ borderColor: `${t.muted}44` }}>
+                <legend className="px-1 text-xs" style={{ color: t.muted }}>{maxPeople > 1 ? `Host ${i + 1}` : "Vy"}</legend>
+                {maxPeople > 1 && (
+                  <input aria-label={`Jméno, host ${i + 1}`} maxLength={80} value={p.name ?? ""} onChange={(e) => setPerson(i, { name: e.target.value })}
+                    placeholder="Jméno (nepovinné)" className={field} style={fieldStyle} />
+                )}
+                {meals.length > 0 && (
+                  <select aria-label={`Hlavní jídlo, host ${i + 1}`} required value={p.mealId ?? ""} onChange={(e) => setPerson(i, { mealId: e.target.value })}
+                    className={field} style={fieldStyle}>
+                    <option value="" disabled>Vyberte hlavní jídlo</option>
+                    {meals.map((m) => <option key={m.id} value={m.id}>{m.label}{m.description ? ` (${m.description})` : ""}</option>)}
+                  </select>
+                )}
+                <input aria-label={`Strava a alergie, host ${i + 1}`} maxLength={200} value={p.diet ?? ""} onChange={(e) => setPerson(i, { diet: e.target.value })}
+                  placeholder="Alergie nebo jiná strava (nepovinné)" className={field} style={fieldStyle} />
+              </fieldset>
+            ))}
+          </div>
         </>
       )}
 
@@ -107,7 +138,7 @@ export function RsvpForm({ action, t, maxPeople, initial, open, deadline }: {
         {pending ? "Odesílám…" : "Odeslat odpověď"}
       </button>
       <p className="text-center text-[11px] leading-relaxed" style={{ color: t.muted }}>
-        Odpověď uvidí jen novomanželé. Údaje po svatbě smažeme.
+        Odpověď uvidí jen novomanželé. Údaje o stravě slouží jen k přípravě jídla.
       </p>
     </form>
   );

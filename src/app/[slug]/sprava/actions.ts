@@ -224,6 +224,7 @@ export type SiteInput = {
   program: { time?: string; title: string; place?: string; address?: string; mapUrl?: string; note?: string }[];
   infoBlocks: { type: string; title?: string; text?: string; url?: string }[];
   contacts: { name: string; role?: string; phone?: string }[];
+  mealOptions?: { id?: string; label: string; description?: string }[];
 };
 
 export async function saveSite(slug: string, input: SiteInput) {
@@ -272,6 +273,26 @@ export async function markInvitationSent(slug: string, id: string, invited: bool
 
 export async function clearInvitationResponse(slug: string, id: string) {
   const r = await jsonCall(slug, `/invitations/${encodeURIComponent(id)}/response`, "DELETE");
+  revalidatePath(`/${slug}/sprava`);
+  return r;
+}
+
+// ── Titulní fotka pozvánek (S3, BE /admin/site/cover) ─────────────────────────
+
+export async function coverUploadUrl(slug: string, contentType: string, size: number): Promise<ArrangeResult<{ key: string; uploadUrl: string }>> {
+  const r = await jsonCall<{ key: string; uploadUrl: string }>(slug, "/site/cover/upload-url", "POST", { contentType, size });
+  if (!r.ok && r.error.includes("503")) return { ok: false, error: "Nahrávání fotek zatím není zapnuté." };
+  return r;
+}
+
+export async function setCover(slug: string, key: string) {
+  const r = await jsonCall<{ coverUrl?: string | null }>(slug, "/site/cover", "PUT", { key });
+  revalidatePath(`/${slug}/sprava`);
+  return r;
+}
+
+export async function deleteCover(slug: string) {
+  const r = await jsonCall<{ coverUrl?: string | null }>(slug, "/site/cover", "DELETE");
   revalidatePath(`/${slug}/sprava`);
   return r;
 }

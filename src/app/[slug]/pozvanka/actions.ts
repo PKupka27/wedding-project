@@ -16,6 +16,7 @@ export async function submitRsvp(slug: string, token: string, _p: RsvpState, fd:
     guestNames: String(fd.get("guestNames") ?? "").slice(0, 300),
     message: String(fd.get("message") ?? "").slice(0, 1000),
     website: String(fd.get("website") ?? ""),
+    people: attending ? parsePeople(String(fd.get("people") ?? "[]")) : [],
   };
   const h = await headers();
   const fwd = h.get("x-forwarded-for") ?? h.get("x-real-ip") ?? "";
@@ -38,4 +39,16 @@ export async function submitRsvp(slug: string, token: string, _p: RsvpState, fd:
   }
   const v = await res.json();
   return { ok: true, response: v.response };
+}
+
+function parsePeople(raw: string) {
+  try {
+    const v = JSON.parse(raw);
+    if (!Array.isArray(v)) return [];
+    return v.slice(0, 20).map((p) => ({
+      name: String(p?.name ?? "").slice(0, 80), mealId: p?.mealId ? String(p.mealId).slice(0, 40) : null, diet: String(p?.diet ?? "").slice(0, 200),
+    }));
+  } catch {
+    return [];
+  }
 }
