@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 /**
  * Admin: páry jen s přípravným webem, kterým je teď vhodné nabídnout album se slevou
- * (7–1 den před svatbou a 1–7 dní po ní, BE CrossSellPlanner). Nic se neodesílá automaticky:
+ * (7–1 den před svatbou a 1–14 dní po ní, BE CrossSellPlanner). Sleva 15 % na album, platí do 14 dní po svatbě. Nic se neodesílá automaticky:
  * text si zkopírujete, pošlete sami a pak označíte jako odeslané.
  */
 
@@ -12,6 +12,18 @@ type Api = (path: string, init?: RequestInit, base?: string) => Promise<any>; //
 type Candidate = { slug: string; couple: string; weddingDate: string; contactEmail?: string; phase: "BEFORE" | "AFTER" };
 
 const fmt = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return `${d}. ${m}. ${y}`; };
+
+/** Sleva na album pro páry s webem před svatbou (BE Pricing.CROSS_SELL_DISCOUNT_PERCENT). */
+export const CROSS_SELL_DISCOUNT = 15;
+/** Nabídka platí do 14 dní po svatbě. */
+export const CROSS_SELL_DAYS_AFTER = 14;
+
+/** Datum (ISO) posledního dne nabídky = svatba + 14 dní. */
+export function offerValidUntil(weddingDate: string) {
+  const [y, m, d] = weddingDate.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + CROSS_SELL_DAYS_AFTER));
+  return dt.toISOString().slice(0, 10);
+}
 
 export function offerText(c: Candidate) {
   const before = c.phase === "BEFORE";
@@ -22,7 +34,7 @@ export function offerText(c: Candidate) {
       ? `za pár dní máte svatbu, moc vám přejeme, ať všechno klapne. Jestli chcete mít po svatbě fotky pohromadě na stejném odkazu, který už hosté znají z pozvánky, můžeme z vašeho webu udělat digitální svatební album.`
       : `doufáme, že se svatba vydařila! Fotky můžete mít pohromadě na stejném odkazu, který už hosté znají z pozvánky. Stačí z vašeho webu udělat digitální svatební album.`,
     "",
-    "Protože už web u nás máte, dáme vám na album slevu [DOPLNIT %]. Platí do [DOPLNIT DATUM].",
+    `Protože už web u nás máte, dáme vám na album slevu ${CROSS_SELL_DISCOUNT} %. Platí do ${fmt(offerValidUntil(c.weddingDate))}.`,
     "Ceník: https://dneszitranavzdy.cz/cenik",
     "",
     "Stačí odpovědět na tento e-mail.",
@@ -55,7 +67,7 @@ export function AdminCrossSell({ api }: { api: Api }) {
     <section className="rounded-2xl bg-white p-6 shadow-sm">
       <h2 className="text-lg font-medium text-stone-800">Nabídka alba párům jen s webem</h2>
       <p className="mt-1 text-sm text-stone-500">
-        Páry se zaškrtnutým „Jen web“ a vyplněným e-mailem, které mají svatbu za 1–7 dní nebo před 1–7 dny.
+        Páry se zaškrtnutým „Jen web“ a vyplněným e-mailem, které mají svatbu za 1–7 dní nebo před 1–14 dny. Sleva na album {CROSS_SELL_DISCOUNT} %.
         Nic se neposílá samo. Zkopírujte text, pošlete ho a označte jako odeslané.
       </p>
       <label className="mt-4 flex items-center gap-2 text-sm text-stone-600">
