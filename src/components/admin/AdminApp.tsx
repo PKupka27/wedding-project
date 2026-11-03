@@ -38,7 +38,7 @@ type Shown = { title: string; pin: string; editUrl: string; albumUrl?: string; p
 const KEY = "dztn_admin_key";
 const STATUS_LABEL: Record<Status, string> = { PRE_EVENT: "Připravuje se", PUBLISHED: "Zveřejněno", LOCKED: "Uzamčeno" };
 const PKG_LABEL: Record<Pkg, string> = { BASIC: "Basic (1 rok)", STANDARD: "Standard (2 roky)", PREMIUM: "Premium (5 let)" };
-const PKG_PHOTOS: Record<Pkg, number> = { BASIC: 200, STANDARD: 300, PREMIUM: 500 };
+const PKG_PHOTOS: Record<Pkg, number> = { BASIC: 300, STANDARD: 600, PREMIUM: 1000 };
 const FLOW_LABEL: Record<string, string> = { sam: "udělají sami", "na-klic": "na klíč" };
 const tplLabel = (id?: string) => TEMPLATES.find((t) => t.id === id)?.label ?? id ?? "—";
 
