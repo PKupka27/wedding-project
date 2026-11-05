@@ -10,6 +10,7 @@ import { InvitationsManager } from "@/components/sprava/InvitationsManager";
 import type { AdminInvitation, InvitationSummary, SiteView } from "@/lib/invitations";
 import { ArrangeBoard, type BoardChapter } from "@/components/sprava/ArrangeBoard";
 import { PhotoUploader } from "@/components/sprava/PhotoUploader";
+import { FramesBoard } from "@/components/sprava/FramesBoard";
 import { GiftThanksForm, PinLogin, SettingsForm } from "@/components/sprava/SpravaForms";
 import { AnniversaryTab, type AnniversaryAdmin } from "@/components/sprava/AnniversaryTab";
 import { ANNIVERSARY_ENABLED } from "@/lib/anniversary";
@@ -28,6 +29,7 @@ const BASE_TABS = [
   { id: "pozvanky", label: "Pozvánky" },
   { id: "web", label: "Web pro hosty" },
   { id: "fotky", label: "Fotky a uspořádání" },
+  { id: "ramecky", label: "Rámečky" },
   { id: "nastaveni", label: "Nastavení" },
   { id: "vzkazy", label: "Vzkazy" },
   { id: "dary", label: "Poděkování za dary" },
@@ -66,10 +68,10 @@ export default async function SpravaPage({ params, searchParams }: {
   const summary: InvitationSummary | null = tab === "pozvanky"
     ? await adminFetch(slug, "/invitations/summary").then((r) => (r.ok ? r.json() : null)).catch(() => null)
     : null;
-  const photos: { chapters: BoardChapter[]; heroPhotoId?: string | null; photoLimit?: number | null; photoCount?: number | null } = tab === "fotky"
+  const photos: { chapters: BoardChapter[]; heroPhotoId?: string | null; photoLimit?: number | null; photoCount?: number | null } = (tab === "fotky" || tab === "ramecky")
     ? await adminFetch(slug, "/photos").then((r) => (r.ok ? r.json() : { chapters: [] })).catch(() => ({ chapters: [] }))
     : { chapters: [] };
-  const album: { templateId?: string } = tab === "fotky"
+  const album: { templateId?: string } = (tab === "fotky" || tab === "ramecky")
     ? await adminFetch(slug, "/album").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
     : {};
   const msgs: Msg[] = tab === "vzkazy"
@@ -175,6 +177,18 @@ export default async function SpravaPage({ params, searchParams }: {
               savePhoto={arrangePhoto.bind(null, slug)} saveAlbum={arrangeAlbum.bind(null, slug)}
               deletePhoto={arrangeDeletePhoto.bind(null, slug)} />
           </div>
+        </section>
+      )}
+
+      {tab === "ramecky" && (
+        <section className="mb-12 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="ramecky">
+          <h2 id="ramecky" className="mb-1 text-lg font-medium text-stone-800">Fotky do rámečků</h2>
+          <p className="mb-5 text-sm text-stone-500">
+            Rámečky odpovídají rozložení vybrané šablony. Přetáhněte fotku do rámečku a prohodí se s tou, která tam je.
+            Klepnutím na fotku v rámečku upravíte výřez. Vše se hned ukládá do alba.
+          </p>
+          <FramesBoard key={boardKey} initialChapters={photos.chapters} templateId={album.templateId}
+            saveOrder={arrangeOrder.bind(null, slug)} savePhoto={arrangePhoto.bind(null, slug)} />
         </section>
       )}
 
