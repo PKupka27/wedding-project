@@ -228,10 +228,12 @@ export function RedlichoviTimeline({ chapters, wedding, apiUrl, heroSrc, heroPos
       {/* GUESTBOOK */}
       <GuestBook weddingId={info.weddingId} apiUrl={info.apiUrl} variant="light" />
 
-      {/* FOOTER */}
+      {/* FOOTER — u white-label (STANDARD/PREMIUM) bez značky platformy */}
+      {!wedding?.whiteLabel && (
       <footer className="py-8 text-center border-t border-[#1e3355]/10">
         <p className="text-xs text-[#1e3355]/30 tracking-widest uppercase">Dnes · Zítra · Navždy</p>
       </footer>
+      )}
 
       {lightboxIndex !== null && (
         <Lightbox photos={all} currentIndex={lightboxIndex} onClose={() => setLightboxIndex(null)} onNavigate={setLightboxIndex} />

@@ -119,12 +119,14 @@ export function RedlichoviClassic({ chapters, wedding, apiUrl, heroSrc, heroPosi
       {/* GUESTBOOK */}
       <GuestBook weddingId={info.weddingId} apiUrl={info.apiUrl} variant="light" />
 
-      {/* FOOTER */}
+      {/* FOOTER — u white-label (STANDARD/PREMIUM) bez značky platformy */}
+      {!wedding?.whiteLabel && (
       <footer className="py-8 text-center bg-[#faf8f3] border-t border-amber-300/20">
         <p className="text-xs text-stone-400 tracking-widest uppercase" style={{ fontFamily: "var(--font-lato)" }}>
           Dnes · Zítra · Navždy
         </p>
       </footer>
+      )}
     </div>
   );
 }
