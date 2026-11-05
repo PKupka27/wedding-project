@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { ArrangeResult, InvitationInput } from "@/app/[slug]/sprava/actions";
-import { osob, type AdminInvitation, type InvitationSummary } from "@/lib/invitations";
+import { missingMeal, osob, type AdminInvitation, type InvitationSummary } from "@/lib/invitations";
 import { INVITATION_TEMPLATES } from "@/components/invitation/templates";
 import QRCode from "qrcode";
 
@@ -18,7 +18,7 @@ type Actions = {
   clearResponse: (id: string) => Promise<ArrangeResult>;
 };
 
-type Filter = "all" | "yes" | "no" | "pending" | "notSent";
+type Filter = "all" | "yes" | "no" | "pending" | "notSent" | "meal";
 
 export function InvitationsManager({ slug, items, summary, couple, actions, meals = [] }: {
   slug: string; items: AdminInvitation[]; summary: InvitationSummary | null; couple: string; actions: Actions;
@@ -51,6 +51,10 @@ export function InvitationsManager({ slug, items, summary, couple, actions, meal
   };
 
   const mealLabel = (id?: string | null) => meals.find((m) => m.id === id)?.label;
+  const needsMeal = (i: AdminInvitation) => (meals.length > 0 ? missingMeal(i.response, meals) : !!i.needsMealChoice);
+  const mealMissing = items.filter(needsMeal);
+  const mealMessage = (i: AdminInvitation) =>
+    `Ahoj ${i.addressee}, děkujeme, že jste potvrdili účast na naší svatbě! Mezitím jsme doplnili výběr jídla. Vyberte prosím jídlo pro každého z vás (případně napište dietu nebo alergie) na stejném odkazu jako pozvánka: ${i.url}\n${couple}`;
   const downloadQr = async (i: AdminInvitation) => {
     try {
       const data = await QRCode.toDataURL(i.url, { width: 1024, margin: 2, errorCorrectionLevel: "M" });
@@ -74,6 +78,7 @@ export function InvitationsManager({ slug, items, summary, couple, actions, meal
     if (filter === "no") return i.response && !i.response.attending;
     if (filter === "pending") return !i.response;
     if (filter === "notSent") return !i.invitedAt;
+    if (filter === "meal") return needsMeal(i);
     return true;
   });
 
@@ -100,6 +105,30 @@ export function InvitationsManager({ slug, items, summary, couple, actions, meal
         </>
       )}
 
+      {mealMissing.length > 0 && (
+        <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-stone-700">
+          <p className="font-medium text-stone-800">
+            {mealMissing.length === 1 ? "1 pozvánce chybí" : `${mealMissing.length} pozvánkám chybí`} výběr jídla
+          </p>
+          <p className="mt-1 text-stone-600">
+            Tihle hosté odpověděli dřív, než jste přidali jídla. Pošlete jim zprávu se stejným odkazem, jídlo doplní sami.
+            Nic neodesíláme za vás, zprávu jen zkopírujete.
+          </p>
+          <ul className="mt-3 space-y-2">
+            {mealMissing.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span>{i.addressee}</span>
+                <button type="button" onClick={() => copy(mealMessage(i), "Text zprávy")}
+                  className="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-xs hover:bg-stone-100">
+                  Kopírovat zprávu o jídle
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" onClick={() => setFilter("meal")} className="mt-3 text-xs underline underline-offset-4">Zobrazit jen tyto pozvánky</button>
+        </div>
+      )}
+
       <AddForm busy={pending} onSubmit={(v, reset) => run(async () => { const r = await actions.create(v); if (r.ok) reset(); return r; }, "Pozvánka přidaná ✓")} />
 
       <div>
@@ -124,7 +153,7 @@ export function InvitationsManager({ slug, items, summary, couple, actions, meal
 
       {items.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          {([["all", "Všechny"], ["yes", "Přijdou"], ["no", "Nepřijdou"], ["pending", "Bez odpovědi"], ["notSent", "Neodeslané"]] as const).map(([id, l]) => (
+          {([["all", "Všechny"], ["yes", "Přijdou"], ["no", "Nepřijdou"], ["pending", "Bez odpovědi"], ["notSent", "Neodeslané"], ...(mealMissing.length > 0 ? [["meal", "Bez jídla"] as const] : [])] as const).map(([id, l]) => (
             <button key={id} onClick={() => setFilter(id)} className={`rounded-full px-3 py-1 ${filter === id ? "bg-stone-800 text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"}`}>{l}</button>
           ))}
           <a href={`/${slug}/sprava/qr-tisk`} target="_blank" rel="noopener noreferrer" className="ml-auto rounded-full border border-stone-300 px-3 py-1 text-stone-700 hover:bg-stone-100">Tisk QR kódů</a>

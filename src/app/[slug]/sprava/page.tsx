@@ -117,6 +117,7 @@ export default async function SpravaPage({ params, searchParams }: {
           <p className="mb-5 text-sm text-stone-500">
             Každý host nebo rodina dostane vlastní odkaz s oslovením, které napíšete. Odkaz pošlete třeba přes WhatsApp nebo SMS,
             host na něm potvrdí účast a vy tady hned vidíte, kdo přijde.
+            {" "}Kvůli ochraně údajů hostů pozvánky a odpovědi smažeme 30 dní po svatbě, seznam si případně stáhněte do CSV.
             {site && !site.published && <> Vzhled a text pozvánky nastavíte v záložce <a href="?tab=web" className="underline">Web pro hosty</a>.</>}
           </p>
           <InvitationsManager slug={slug} items={invitations} summary={summary} couple={`${ov.partner1Name} a ${ov.partner2Name}`}
