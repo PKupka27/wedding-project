@@ -13,6 +13,8 @@ export type SiteView = {
   invitationTemplateId?: string | null; rsvpDeadline?: string | null;
   program: ProgramItem[]; infoBlocks: InfoBlock[]; contacts: Contact[]; weddingId: string; siteUrl: string;
   mealOptions?: MealOption[]; coverUrl?: string | null;
+  /** host potvrdil účast dřív, než pár přidal jídla – chybí mu výběr */
+  needsMealChoice?: boolean;
 };
 
 export type RsvpResponse = { attending: boolean; peopleCount: number; guestNames?: string | null; message?: string | null; updatedAt?: string | null; people?: Person[] };
@@ -24,11 +26,14 @@ export type InvitationView = {
   firstTime?: string | null; firstPlace?: string | null; firstAddress?: string | null; firstMapUrl?: string | null;
   response?: RsvpResponse | null; weddingStatus: string;
   mealOptions?: MealOption[]; coverUrl?: string | null;
+  /** host potvrdil účast dřív, než pár přidal jídla – chybí mu výběr */
+  needsMealChoice?: boolean;
 };
 
 export type AdminInvitation = {
   id: string; addressee: string; maxPeople: number; email?: string | null; note?: string | null; templateId?: string | null;
   url: string; invitedAt?: string | null; createdAt?: string | null; response?: RsvpResponse | null;
+  needsMealChoice?: boolean;
 };
 
 export type InvitationSummary = {
@@ -77,4 +82,12 @@ export async function fetchInvitation(slug: string, token: string, fwd?: string)
 /** „4 osoby“, „1 osoba“, „5 osob“ */
 export function osob(n: number) {
   return `${n} ${n === 1 ? "osoba" : n >= 2 && n <= 4 ? "osoby" : "osob"}`;
+}
+
+/** Stejná logika jako BE MealFollowUp: přijdou, jídla existují a některé osobě chybí platné jídlo. */
+export function missingMeal(r: RsvpResponse | null | undefined, meals: { id: string }[]): boolean {
+  if (!r?.attending || meals.length === 0 || r.peopleCount < 1) return false;
+  const ids = new Set(meals.map((m) => m.id));
+  const chosen = (r.people ?? []).filter((p) => p.mealId && ids.has(p.mealId)).length;
+  return chosen < r.peopleCount;
 }

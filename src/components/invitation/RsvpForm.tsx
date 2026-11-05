@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import type { RsvpState } from "@/app/[slug]/pozvanka/actions";
-import type { MealOption, Person, RsvpResponse } from "@/lib/invitations";
+import { missingMeal, type MealOption, type Person, type RsvpResponse } from "@/lib/invitations";
 import type { InvitationTemplate } from "./templates";
 
 type Action = (p: RsvpState, fd: FormData) => Promise<RsvpState>;
@@ -23,6 +23,7 @@ export function RsvpForm({ action, t, maxPeople, initial, open, deadline, meals 
   });
   const setPerson = (i: number, patch: Partial<Person>) => setPeople(people.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   const mealLabel = (id?: string | null) => meals.find((m) => m.id === id)?.label;
+  const needsMeal = open && missingMeal(current, meals);
 
   const field = "w-full rounded-xl border px-4 py-3 text-base outline-none focus:ring-2";
   const fieldStyle = { borderColor: `${t.muted}66`, background: "rgba(255,255,255,0.6)", color: "#222" } as const;
@@ -48,8 +49,17 @@ export function RsvpForm({ action, t, maxPeople, initial, open, deadline, meals 
             ))}
           </ul>
         )}
+        {needsMeal && (
+          <div role="status" className="mt-4 rounded-xl p-4 text-sm" style={{ background: `${t.accent}1a`, color: "#222" }}>
+            <p className="font-medium">Doplňte prosím výběr jídla</p>
+            <p className="mt-1" style={{ color: t.muted }}>Jídla jsme přidali až po vaší odpovědi. Vyberte prosím jídlo pro každého, kdo přijde{deadline ? ` (do ${deadline})` : ""}.</p>
+            <button type="button" onClick={() => setEditing(true)} className="mt-3 rounded-full px-4 py-2 text-white" style={{ background: t.accent }}>
+              Vybrat jídlo
+            </button>
+          </div>
+        )}
         {open ? (
-          <button type="button" onClick={() => setEditing(true)} className="mt-4 text-sm underline underline-offset-4" style={{ color: t.accent }}>
+          !needsMeal && <button type="button" onClick={() => setEditing(true)} className="mt-4 text-sm underline underline-offset-4" style={{ color: t.accent }}>
             Změnit odpověď
           </button>
         ) : (
