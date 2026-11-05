@@ -278,7 +278,9 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding, heroSrc = "/redlicho
 
       <footer className="py-8 text-center border-t" style={{ borderColor: `${C.primary}10` }}>
         <p className="text-xs tracking-widest uppercase" style={{ color: C.muted, opacity: 0.4 }}>
-          Dnes · Zítra · Navždy
+          <a href="https://dneszitranavzdy.cz" target="_blank" rel="noopener noreferrer" className="hover:underline">
+            Dnes · Zítra · Navždy
+          </a>
         </p>
       </footer>
 

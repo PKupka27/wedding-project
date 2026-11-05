@@ -247,7 +247,11 @@ export function TomasMisaLouka({ chapters, apiUrl, wedding, heroSrc = "/redlicho
       />
 
       <footer className="py-8 text-center" style={{ borderTop: `1px solid ${C.primary}12` }}>
-        <p className="text-xs tracking-widest uppercase" style={{ color: C.muted, opacity: 0.5 }}>Dnes · Zítra · Navždy</p>
+        <p className="text-xs tracking-widest uppercase" style={{ color: C.muted, opacity: 0.5 }}>
+          <a href="https://dneszitranavzdy.cz" target="_blank" rel="noopener noreferrer" className="hover:underline">
+            Dnes · Zítra · Navždy
+          </a>
+        </p>
       </footer>
 
       {!editor && lightboxIndex !== null && (
