@@ -119,14 +119,14 @@ export function RedlichoviClassic({ chapters, wedding, apiUrl, heroSrc, heroPosi
       {/* GUESTBOOK */}
       <GuestBook weddingId={info.weddingId} apiUrl={info.apiUrl} variant="light" />
 
-      {/* FOOTER — u white-label (STANDARD/PREMIUM) bez značky platformy */}
-      {!wedding?.whiteLabel && (
+      {/* FOOTER — značka platformy vždy viditelná (akvizice) */}
       <footer className="py-8 text-center bg-[#faf8f3] border-t border-amber-300/20">
         <p className="text-xs text-stone-400 tracking-widest uppercase" style={{ fontFamily: "var(--font-lato)" }}>
-          Dnes · Zítra · Navždy
+          <a href="https://dneszitranavzdy.cz" target="_blank" rel="noopener noreferrer" className="hover:underline">
+            Dnes · Zítra · Navždy
+          </a>
         </p>
       </footer>
-      )}
     </div>
   );
 }

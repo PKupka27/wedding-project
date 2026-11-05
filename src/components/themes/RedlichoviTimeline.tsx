@@ -228,12 +228,14 @@ export function RedlichoviTimeline({ chapters, wedding, apiUrl, heroSrc, heroPos
       {/* GUESTBOOK */}
       <GuestBook weddingId={info.weddingId} apiUrl={info.apiUrl} variant="light" />
 
-      {/* FOOTER — u white-label (STANDARD/PREMIUM) bez značky platformy */}
-      {!wedding?.whiteLabel && (
+      {/* FOOTER — značka platformy vždy viditelná (akvizice) */}
       <footer className="py-8 text-center border-t border-[#1e3355]/10">
-        <p className="text-xs text-[#1e3355]/30 tracking-widest uppercase">Dnes · Zítra · Navždy</p>
+        <p className="text-xs text-[#1e3355]/30 tracking-widest uppercase">
+          <a href="https://dneszitranavzdy.cz" target="_blank" rel="noopener noreferrer" className="hover:underline">
+            Dnes · Zítra · Navždy
+          </a>
+        </p>
       </footer>
-      )}
 
       {lightboxIndex !== null && (
         <Lightbox photos={all} currentIndex={lightboxIndex} onClose={() => setLightboxIndex(null)} onNavigate={setLightboxIndex} />

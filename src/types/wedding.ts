@@ -12,8 +12,6 @@ export interface WeddingContext {
   thanksforgifts?: string;
   giftThanksLocked?: boolean;
   photoSetKey?: string;      // "tm-svetlo-176" | "tm-zlato-100" | "tm-louka-50"
-  /** STANDARD/PREMIUM: skrýt logo a značku platformy (white-label). */
-  whiteLabel?: boolean;
 }
 
 /** Shape vrácený z GET /api/weddings/{slug} */
@@ -33,8 +31,6 @@ export interface WeddingApiResponse {
   giftThanksLocked: boolean;
   /** Album má nastavené heslo (Standard/Premium). */
   passwordProtected?: boolean;
-  /** STANDARD/PREMIUM → veřejné album bez značky platformy. */
-  whiteLabel?: boolean;
   /** true = request nemá platný token → zobrazit lock screen (id a obsah chybí). */
   locked?: boolean;
   /** PRE_EVENT | PUBLISHED | LOCKED (staré BE bez pole = PUBLISHED) */
@@ -71,7 +67,6 @@ export function toWeddingContext(api: WeddingApiResponse): WeddingContext {
     closingQuote: api.closingQuote,
     thanksforgifts: api.thanksforgifts,
     giftThanksLocked: api.giftThanksLocked,
-    whiteLabel: api.whiteLabel === true,
     photoSetKey: api.photoSetKey,
   };
 }
