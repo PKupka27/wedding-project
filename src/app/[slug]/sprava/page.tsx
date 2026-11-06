@@ -3,7 +3,7 @@ import {
   adminFetch, arrangeAlbum, arrangeChapters, arrangeDeletePhoto, arrangeOrder, arrangePhoto,
   login, logout, photoUploadUrl, registerPhoto, saveGiftThanks, saveSettings, setMessageApproved,
   saveSite, createInvitation, bulkInvitations, updateInvitation, deleteInvitation, regenerateInvitationLink,
-  markInvitationSent, clearInvitationResponse, coverUploadUrl, setCover, deleteCover,
+  markInvitationSent, clearInvitationResponse, coverUploadUrl, setCover, deleteCover, requestZipTicket,
 } from "./actions";
 import { SiteEditor } from "@/components/sprava/SiteEditor";
 import { InvitationsManager } from "@/components/sprava/InvitationsManager";
@@ -13,6 +13,7 @@ import { PhotoUploader } from "@/components/sprava/PhotoUploader";
 import { FramesBoard } from "@/components/sprava/FramesBoard";
 import { GiftThanksForm, PinLogin, SettingsForm } from "@/components/sprava/SpravaForms";
 import { AnniversaryTab, type AnniversaryAdmin } from "@/components/sprava/AnniversaryTab";
+import { ZipDownloadButton } from "@/components/sprava/ZipDownloadButton";
 import { ANNIVERSARY_ENABLED } from "@/lib/anniversary";
 
 export const metadata: Metadata = { title: "Správa alba", robots: { index: false, follow: false } };
@@ -153,6 +154,9 @@ export default async function SpravaPage({ params, searchParams }: {
           audioBackgroundUrl={ov.audioBackgroundUrl ?? ""}
           closingQuote={ov.closingQuote ?? ""}
         />
+        <div className="mt-8">
+          <ZipDownloadButton slug={slug} requestTicket={requestZipTicket.bind(null, slug)} />
+        </div>
       </section>
       )}
 
@@ -168,6 +172,9 @@ export default async function SpravaPage({ params, searchParams }: {
         <section className="mb-12 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="fotky">
           <h2 id="fotky" className="mb-1 text-lg font-medium text-stone-800">Fotky alba</h2>
           <p className="mb-5 text-sm text-stone-500">Fotky se ukládají soukromě a zobrazí se jen v albu. Před nahráním je zmenšíme na 2560 px, fotky z iPhonu (HEIC) převedeme na JPEG.</p>
+          <div className="mb-6">
+            <ZipDownloadButton slug={slug} requestTicket={requestZipTicket.bind(null, slug)} />
+          </div>
           <PhotoUploader uploadUrl={photoUploadUrl.bind(null, slug)} register={registerPhoto.bind(null, slug)}
             chapters={photos.chapters.map((c) => ({ id: c.id, title: c.title }))}
             photoLimit={photos.photoLimit} photoCount={photos.photoCount} />

@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { UploadTicket } from "@/app/[slug]/sprava/actions";
+import { isHeic, toDecodableImage, HEIC_FAIL_MSG } from "@/lib/heic";
+export { isHeic };
 
 type Actions = {
   uploadUrl: (contentType: string, size: number, thumbSize: number) =>
@@ -20,21 +22,6 @@ const DEFAULT_CHAPTERS = [
 export const CONCURRENCY = 3;
 
 type Item = { id: number; file: File; chapter: string; state: "waiting" | "working" | "done" | "error"; error?: string };
-
-export const isHeic = (f: File) => /image\/hei[cf]/i.test(f.type) || /\.(heic|heif)$/i.test(f.name);
-
-/** HEIC (iPhone) → JPEG v prohlížeči. Safari umí HEIC dekódovat sám, jinde použijeme heic2any (načte se jen když je potřeba). */
-async function decodable(file: File): Promise<Blob> {
-  if (!isHeic(file)) return file;
-  try {
-    await createImageBitmap(file);
-    return file;
-  } catch {
-    const { default: heic2any } = await import("heic2any");
-    const out = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.92 });
-    return Array.isArray(out) ? out[0] : out;
-  }
-}
 
 /** Zmenší fotku v prohlížeči (JPEG), aby se nenahrávaly 20MB originály. */
 async function resize(src: Blob, max: number, quality: number) {
@@ -91,8 +78,8 @@ export function PhotoUploader({ uploadUrl, register, chapters = DEFAULT_CHAPTERS
   async function uploadOne(it: Item) {
     update(it.id, { state: "working", error: undefined });
     try {
-      const src = await decodable(it.file).catch(() => {
-        throw new Error("Fotku HEIC se nepodařilo převést – exportujte ji prosím jako JPEG (v iPhonu: Nastavení → Fotoaparát → Formáty → Nejkompatibilnější).");
+      const src = await toDecodableImage(it.file).catch(() => {
+        throw new Error(HEIC_FAIL_MSG);
       });
       const full = await resize(src, 2560, 0.85).catch(() => { throw new Error("Soubor nejde otevřít jako obrázek."); });
       const thumb = await resize(src, 800, 0.8);
