@@ -296,3 +296,24 @@ export async function deleteCover(slug: string) {
   revalidatePath(`/${slug}/sprava`);
   return r;
 }
+
+/** Jednorázový ticket ke stažení ZIPu fotek (5 min). Vyžaduje platný edit token v cookie. */
+export async function requestZipTicket(slug: string): Promise<
+  | { ok: true; url: string; filename: string }
+  | { ok: false; error: string; status?: number }
+> {
+  let r: Response;
+  try {
+    r = await adminFetch(slug, "/photos/download-ticket", { method: "POST" });
+  } catch {
+    return { ok: false, error: "Server je nedostupný." };
+  }
+  if (r.status === 401) return { ok: false, error: "Přihlášení vypršelo. Odhlaste se a znovu zadejte PIN.", status: 401 };
+  if (r.status === 404) return { ok: false, error: "Album neobsahuje žádné fotografie ke stažení, nebo neexistuje.", status: 404 };
+  if (r.status === 503) return { ok: false, error: "Úložiště fotek momentálně není dostupné. Zkuste to později.", status: 503 };
+  if (!r.ok) return { ok: false, error: "Ticket ke stažení se nepodařilo získat.", status: r.status };
+  const data = await r.json() as { ticket?: string; url?: string; expiresAt?: string };
+  if (!data.url) return { ok: false, error: "Server nevrátil odkaz ke stažení." };
+  const safe = slug.replace(/[^A-Za-z0-9_-]/g, "") || "album";
+  return { ok: true, url: data.url, filename: `${safe}-fotky.zip` };
+}
