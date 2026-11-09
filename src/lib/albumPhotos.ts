@@ -1,4 +1,5 @@
 import type { AlbumChapterData } from "@/themes/types";
+import { effectiveFocus } from "@/lib/photoFocus";
 
 /**
  * Fotky alba z BE (privátní S3, podepsané URL). Vrací null, když BE žádné fotky
@@ -36,15 +37,18 @@ export function toAlbumData(api: { chapters: ApiChapter[]; heroPhotoId?: string 
       subtitle: c.subtitle ?? (c.title ? "" : st),
       photos: c.photos.map((p) => ({
         id: p.id, src: p.src, thumb: p.thumb, portrait: p.portrait,
-        caption: p.caption ?? undefined, objectPosition: p.objectPosition ?? undefined,
+        caption: p.caption ?? undefined,
+        // bez ručního ohniska míříme výš (hlavy), viz lib/photoFocus
+        objectPosition: effectiveFocus(p.objectPosition, p.portrait),
         ...(p.gift ? { isGift: true } : {}),
       })),
     };
   });
   if (!chapters.length) return null;
-  const all = chapters.flatMap((c) => c.photos);
+  const all = api.chapters.flatMap((c) => c.photos);
   const hero = (api.heroPhotoId && all.find((p) => p.id === api.heroPhotoId)) || all.find((p) => !p.portrait) || all[0];
-  return { chapters, heroPhotoId: api.heroPhotoId ?? undefined, heroSrc: hero?.src, heroPosition: hero?.objectPosition };
+  // titulní fotka: jen ručně nastavené ohnisko, jinak si výchozí určí šablona (každá má jiný výřez)
+  return { chapters, heroPhotoId: api.heroPhotoId ?? undefined, heroSrc: hero?.src, heroPosition: hero?.objectPosition ?? undefined };
 }
 
 export async function fetchAlbumPhotos(slug: string, albumToken?: string): Promise<AlbumData | null> {

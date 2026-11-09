@@ -37,6 +37,8 @@ type Props = {
   chapters: TmChapter[]; apiUrl?: string; wedding?: WeddingContext;
   /** Úvodní fotka; výchozí = demo/TM fotka (alba ze S3 posílají vlastní). */
   heroSrc?: string;
+  /** ruční ohnisko titulní fotky (Upravit album); bez něj výchozí výřez šablony */
+  heroPosition?: string;
 };
 
 function flatAll(chapters: TmChapter[]): TmPhoto[] {
@@ -111,7 +113,7 @@ function GalleryCell({ photo, flex, height, sizes, onClick }: {
   );
 }
 
-export function TomasMisaZlato({ chapters, apiUrl, wedding, heroSrc = "/redlichovi-tm/Redlichovi-02711.jpg" }: Props) {
+export function TomasMisaZlato({ chapters, apiUrl, wedding, heroSrc = "/redlichovi-tm/Redlichovi-02711.jpg", heroPosition }: Props) {
   const all = flatAll(chapters);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const editor = useEditor();
@@ -146,7 +148,7 @@ export function TomasMisaZlato({ chapters, apiUrl, wedding, heroSrc = "/redlicho
       <div className="relative h-screen w-full overflow-hidden">
         <Image src={heroSrc} alt={`Svatba ${info.coupleNames}`}
           fill className="object-cover" priority sizes="100vw"
-          style={{ objectPosition: "50% 20%", filter: "brightness(0.4) sepia(0.2)" }} />
+          style={{ objectPosition: heroPosition ?? "50% 20%", filter: "brightness(0.4) sepia(0.2)" }} />
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
           <p className="text-[10px] tracking-[0.7em] uppercase mb-8" style={{ color: C.accent }}>{info.date}</p>
           <h1 className="text-6xl md:text-8xl font-light text-white mb-6"

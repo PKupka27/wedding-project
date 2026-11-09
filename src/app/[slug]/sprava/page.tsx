@@ -10,7 +10,6 @@ import { InvitationsManager } from "@/components/sprava/InvitationsManager";
 import type { AdminInvitation, InvitationSummary, SiteView } from "@/lib/invitations";
 import { ArrangeBoard, type BoardChapter } from "@/components/sprava/ArrangeBoard";
 import { PhotoUploader } from "@/components/sprava/PhotoUploader";
-import { FramesBoard } from "@/components/sprava/FramesBoard";
 import { GiftThanksForm, PinLogin, SettingsForm } from "@/components/sprava/SpravaForms";
 import { AnniversaryTab, type AnniversaryAdmin } from "@/components/sprava/AnniversaryTab";
 import { ZipDownloadButton } from "@/components/sprava/ZipDownloadButton";
@@ -29,8 +28,8 @@ type Msg = { id: string; author: string; text: string; createdAt: string; photos
 const BASE_TABS = [
   { id: "pozvanky", label: "Pozvánky" },
   { id: "web", label: "Web pro hosty" },
-  { id: "fotky", label: "Fotky a uspořádání" },
-  { id: "ramecky", label: "Rámečky" },
+  { id: "fotky", label: "Fotky a kapitoly" },
+  { id: "upravit", label: "Upravit album" },
   { id: "nastaveni", label: "Nastavení" },
   { id: "vzkazy", label: "Vzkazy" },
   { id: "dary", label: "Poděkování za dary" },
@@ -69,10 +68,10 @@ export default async function SpravaPage({ params, searchParams }: {
   const summary: InvitationSummary | null = tab === "pozvanky"
     ? await adminFetch(slug, "/invitations/summary").then((r) => (r.ok ? r.json() : null)).catch(() => null)
     : null;
-  const photos: { chapters: BoardChapter[]; heroPhotoId?: string | null; photoLimit?: number | null; photoCount?: number | null } = (tab === "fotky" || tab === "ramecky")
+  const photos: { chapters: BoardChapter[]; heroPhotoId?: string | null; photoLimit?: number | null; photoCount?: number | null } = tab === "fotky"
     ? await adminFetch(slug, "/photos").then((r) => (r.ok ? r.json() : { chapters: [] })).catch(() => ({ chapters: [] }))
     : { chapters: [] };
-  const album: { templateId?: string } = (tab === "fotky" || tab === "ramecky")
+  const album: { templateId?: string } = tab === "fotky"
     ? await adminFetch(slug, "/album").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
     : {};
   const msgs: Msg[] = tab === "vzkazy"
@@ -171,7 +170,8 @@ export default async function SpravaPage({ params, searchParams }: {
       {tab === "fotky" && (
         <section className="mb-12 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="fotky">
           <h2 id="fotky" className="mb-1 text-lg font-medium text-stone-800">Fotky alba</h2>
-          <p className="mb-5 text-sm text-stone-500">Fotky se ukládají soukromě a zobrazí se jen v albu. Před nahráním je zmenšíme na 2560 px, fotky z iPhonu (HEIC) převedeme na JPEG.</p>
+          <p className="mb-5 text-sm text-stone-500">Fotky se ukládají soukromě a zobrazí se jen v albu. Před nahráním je zmenšíme na 2560 px, fotky z iPhonu (HEIC) převedeme na JPEG.
+            {" "}Jak album vypadá v šabloně, výřezy a prohození fotek upravíte v <a href={`/${slug}/edit`} className="underline">Upravit album</a>.</p>
           <div className="mb-6">
             <ZipDownloadButton slug={slug} requestTicket={requestZipTicket.bind(null, slug)} />
           </div>
@@ -188,15 +188,24 @@ export default async function SpravaPage({ params, searchParams }: {
         </section>
       )}
 
-      {tab === "ramecky" && (
-        <section className="mb-12 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="ramecky">
-          <h2 id="ramecky" className="mb-1 text-lg font-medium text-stone-800">Fotky do rámečků</h2>
-          <p className="mb-5 text-sm text-stone-500">
-            Rámečky odpovídají rozložení vybrané šablony. Přetáhněte fotku do rámečku a prohodí se s tou, která tam je.
-            Klepnutím na fotku v rámečku upravíte výřez. Vše se hned ukládá do alba.
+      {tab === "upravit" && (
+        <section className="mb-12 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="upravit">
+          <h2 id="upravit" className="mb-1 text-lg font-medium text-stone-800">Upravit album</h2>
+          <p className="mb-4 text-sm text-stone-500">
+            Otevře se album přesně tak, jak ho uvidí hosté, ve vybrané šabloně. Přímo v něm:
           </p>
-          <FramesBoard key={boardKey} initialChapters={photos.chapters} templateId={album.templateId}
-            saveOrder={arrangeOrder.bind(null, slug)} savePhoto={arrangePhoto.bind(null, slug)} />
+          <ul className="mb-6 list-disc space-y-1 pl-5 text-sm text-stone-600">
+            <li>klikněte na fotku a posuňte výřez, když šablona usekla hlavy,</li>
+            <li>přetáhněte fotku na jinou a prohodí se (i mezi kapitolami), na mobilu „Prohodit s…“,</li>
+            <li>klikněte na titulní fotku a vyberte jinou,</li>
+            <li>vyzkoušejte jinou šablonu.</li>
+          </ul>
+          <a href={`/${slug}/edit`} className="inline-block rounded-full bg-stone-800 px-5 py-2.5 text-sm text-white hover:bg-stone-700">
+            Otevřít úpravu alba
+          </a>
+          <p className="mt-4 text-xs text-stone-400">
+            Nahrávání, mazání fotek a třídění do kapitol najdete v záložce <a href="?tab=fotky" className="underline">Fotky a kapitoly</a>. Všechny změny se ukládají hned.
+          </p>
         </section>
       )}
 

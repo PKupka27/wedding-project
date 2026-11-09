@@ -15,6 +15,7 @@ import { ThemeDropdown } from "@/components/ThemeDropdown";
 import { Lightbox } from "@/components/Lightbox";
 import { usePhotoLikes } from "@/hooks/usePhotoLikes";
 import { PhotoSlot } from "@/components/editor/PhotoSlot";
+import { parseFocus } from "@/lib/photoFocus";
 import { useEditor } from "@/components/editor/EditorContext";
 
 const C = {
@@ -30,6 +31,8 @@ type Props = {
   chapters: TmChapter[]; apiUrl?: string; wedding?: WeddingContext;
   /** Úvodní fotka; výchozí = demo/TM fotka (alba ze S3 posílají vlastní). */
   heroSrc?: string;
+  /** ruční ohnisko titulní fotky (Upravit album); bez něj výchozí výřez šablony */
+  heroPosition?: string;
 };
 
 function flatAll(chapters: TmChapter[]): TmPhoto[] {
@@ -124,7 +127,7 @@ function GalleryCell({
   );
 }
 
-export function TomasMisaSvetlo({ chapters, apiUrl, wedding, heroSrc = "/redlichovi-tm/Redlichovi-02832.jpg" }: Props) {
+export function TomasMisaSvetlo({ chapters, apiUrl, wedding, heroSrc = "/redlichovi-tm/Redlichovi-02832.jpg", heroPosition }: Props) {
   const all = flatAll(chapters);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const editor = useEditor();
@@ -172,7 +175,7 @@ export function TomasMisaSvetlo({ chapters, apiUrl, wedding, heroSrc = "/redlich
           <PhotoSlot
             slotId="hero-main"
             defaultSrc={heroSrc}
-            defaultCrop={{ x: 50, y: 20, scale: 1.0 }}
+            defaultCrop={heroPosition ? { ...parseFocus(heroPosition), scale: 1.0 } : { x: 50, y: 20, scale: 1.0 }}
             sizes="60vw"
           />
           <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(to right, #fefcf9 0%, transparent 15%)" }} />
@@ -180,7 +183,7 @@ export function TomasMisaSvetlo({ chapters, apiUrl, wedding, heroSrc = "/redlich
         {/* Mobile hero */}
         <div className="absolute inset-0 md:hidden -z-0">
           <Image src={heroSrc} alt="" fill className="object-cover"
-            style={{ filter: "brightness(0.35)" }} />
+            style={{ filter: "brightness(0.35)", ...(heroPosition ? { objectPosition: heroPosition } : {}) }} />
         </div>
         <div className="absolute inset-0 flex flex-col justify-center items-center text-center px-8 md:hidden">
           <p className="text-[10px] tracking-[0.6em] uppercase mb-5" style={{ color: C.accent }}>{info.date}</p>
