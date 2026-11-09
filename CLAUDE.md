@@ -9,9 +9,10 @@ npm run dev      # Dev server at http://localhost:3333
 npm run build    # Production build
 npm run start    # Run production server
 npm run lint     # ESLint (Next.js config)
+npm test         # unit testy (tests/*.test.mjs)
 ```
 
-No test framework is configured.
+Unit testy čisté logiky: `npm test` (node:test, Node ≥ 22.18 spouští .ts přímo; testy v tests/*.test.mjs).
 
 ## Architecture
 
