@@ -27,4 +27,4 @@ ADMIN_API_KEY=… node scripts/ingest.mjs --slug janapetr12062027 --dir fotky/ja
 - Formáty: JPEG, PNG, WebP, TIFF, **HEIC/HEIF** (přes `heic-convert`, prebuilt `sharp` HEVC neumí).
 - Chyba jedné fotky nezastaví ostatní; na konci je report a exit code 2, pokud něco selhalo.
 - `<dir>/.ingest.json` = manifest nahraných souborů; opakované spuštění je přeskočí (stačí spustit znovu).
-- Limit balíčku (BASIC 300 / STANDARD 600 / PREMIUM 1 000) hlídá BE → 409; skript ho vypíše předem a po prvním 409 další fotky nenahrává. Víc fotek = změnit balíček v `/admin`.
+- Limit balíčku (BASIC 200 / STANDARD 300 / PREMIUM 500 fotek alba; fotky hostů ze vzkazníku se nepočítají) hlídá BE → 409; skript ho vypíše předem a po prvním 409 další fotky nenahrává. Víc fotek = změnit balíček v `/admin`.

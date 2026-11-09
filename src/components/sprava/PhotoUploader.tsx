@@ -149,9 +149,9 @@ export function PhotoUploader({ uploadUrl, register, chapters = DEFAULT_CHAPTERS
           <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple className="sr-only"
             onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} disabled={busy || remaining === 0} />
         </label>
-        {photoLimit ? <span className="text-xs text-stone-500" data-testid="photo-limit">{count} / {photoLimit} fotek v albu</span> : null}
+        {photoLimit ? <span className="text-xs text-stone-500" data-testid="photo-limit" title="Fotky od hostů ve vzkazníku se do limitu nepočítají.">{count} / {photoLimit} fotek v albu</span> : null}
       </div>
-      <p className="text-xs text-stone-500">JPEG, PNG, WebP i HEIC z iPhonu. Nahráváme {CONCURRENCY} fotky najednou; když některá selže, ostatní pokračují.</p>
+      <p className="text-xs text-stone-500">JPEG, PNG, WebP i HEIC z iPhonu. Nahráváme {CONCURRENCY} fotky najednou; když některá selže, ostatní pokračují.{photoLimit ? " Fotky, které přidají hosté ve vzkazníku, se do limitu alba nepočítají." : ""}</p>
       {total > 0 && (
         <div role="status" className="text-sm text-stone-600">
           <div className="h-1.5 w-full overflow-hidden rounded bg-stone-100">
