@@ -3,7 +3,7 @@ import {
   adminFetch, arrangeAlbum, arrangeChapters, arrangeDeletePhoto, arrangeOrder, arrangePhoto,
   login, logout, photoUploadUrl, registerPhoto, saveGiftThanks, saveSettings, setMessageApproved,
   saveSite, createInvitation, bulkInvitations, updateInvitation, deleteInvitation, regenerateInvitationLink,
-  markInvitationSent, clearInvitationResponse, coverUploadUrl, setCover, deleteCover, requestZipTicket,
+  markInvitationSent, clearInvitationResponse, coverUploadUrl, setCover, deleteCover, requestZipTicket, setAlbumStatus,
 } from "./actions";
 import { SiteEditor } from "@/components/sprava/SiteEditor";
 import { InvitationsManager } from "@/components/sprava/InvitationsManager";
@@ -15,6 +15,8 @@ import { GiftThanksForm, PinLogin, SettingsForm } from "@/components/sprava/Spra
 import { AnniversaryTab, type AnniversaryAdmin } from "@/components/sprava/AnniversaryTab";
 import { ZipDownloadButton } from "@/components/sprava/ZipDownloadButton";
 import { ANNIVERSARY_ENABLED } from "@/lib/anniversary";
+import { GuestWebGuide, GuestWebHint } from "@/components/sprava/GuestWebGuide";
+import { AlbumPublishBanner } from "@/components/sprava/AlbumPublishBanner";
 
 export const metadata: Metadata = { title: "Správa alba", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -23,6 +25,8 @@ type Overview = {
   slug: string; partner1Name: string; partner2Name: string; weddingDate?: string;
   passwordProtected: boolean; audioBackgroundUrl?: string; closingQuote?: string;
   giftThanks?: string | null; giftThanksDefault?: string | null;
+  /** PRE_EVENT | PUBLISHED | LOCKED (starší BE pole nevrací) */
+  status?: "PRE_EVENT" | "PUBLISHED" | "LOCKED"; photoCount?: number;
 };
 type Msg = { id: string; author: string; text: string; createdAt: string; photos: string[]; approved: boolean };
 
@@ -85,6 +89,10 @@ export default async function SpravaPage({ params, searchParams }: {
     if (r?.ok) anniversary = await r.json();
     else anniversaryUnavailable = true;
   }
+  // Pro banner zveřejnění: je web pro hosty zveřejněný? (na záložkách bez načteného webu se doptáme jen u PRE_EVENT)
+  const siteVisibleAnyTab = !site && ov.status === "PRE_EVENT"
+    ? await adminFetch(slug, "/site").then((r) => (r.ok ? r.json() : null)).then((x: SiteView | null) => !!x?.published).catch(() => false)
+    : false;
   // remount boardu jen když se změní sada fotek / kapitol na serveru (upload, smazání)
   const boardKey = photos.chapters.map((c) => c.id + ":" + c.photos.map((p) => p.id).join(",")).join("|");
 
@@ -113,6 +121,21 @@ export default async function SpravaPage({ params, searchParams }: {
           </a>
         ))}
       </nav>
+
+      {ov.status && (
+        <AlbumPublishBanner slug={slug} status={ov.status} photoCount={ov.photoCount ?? 0}
+          siteVisible={!!site?.published || siteVisibleAnyTab} setStatus={setAlbumStatus.bind(null, slug)} />
+      )}
+
+      {beforeWedding && PRE_WEDDING_TABS.has(tab as string) && site && (
+        <GuestWebGuide slug={slug} state={{
+          hasProgram: (site.program?.length ?? 0) > 0,
+          published: site.published,
+          invitations: tab === "pozvanky" ? invitations.length : null,
+          sent: tab === "pozvanky" ? invitations.filter((i) => i.invitedAt).length : null,
+        }} />
+      )}
+      {beforeWedding && !PRE_WEDDING_TABS.has(tab as string) && <GuestWebHint />}
 
       {tab === "pozvanky" && (
         <section className="mb-12 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="pozvanky">

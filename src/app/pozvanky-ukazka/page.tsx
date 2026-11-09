@@ -53,6 +53,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         ))}
       </ul>
       <p className="mt-12 text-center text-sm text-stone-500">
+        <a href="/web-ukazka/pozvanka" className="underline underline-offset-4">Vyzkoušet osobní pozvánku s odpovědí</a>
+        {" · "}
+        <a href="/web-ukazka" className="underline underline-offset-4">Ukázkový web pro hosty</a>
+        {" · "}
         <a href="https://dneszitranavzdy.cz/digitalni-svatebni-pozvanka" className="underline underline-offset-4">Jak digitální pozvánky fungují</a>
       </p>
     </main>

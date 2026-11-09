@@ -317,3 +317,10 @@ export async function requestZipTicket(slug: string): Promise<
   const safe = slug.replace(/[^A-Za-z0-9_-]/g, "") || "album";
   return { ok: true, url: data.url, filename: `${safe}-fotky.zip` };
 }
+
+/** Pár sám zveřejní / skryje album (BE povolí jen PRE_EVENT ↔ PUBLISHED, uzamčené album nezmění). */
+export async function setAlbumStatus(slug: string, status: "PUBLISHED" | "PRE_EVENT"): Promise<ArrangeResult<{ status: string }>> {
+  const r = await arrangeCall<{ status: string }>(slug, "/status", "PUT", { status });
+  if (r.ok) revalidatePath(`/${slug}/sprava`);
+  return r;
+}

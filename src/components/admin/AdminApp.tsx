@@ -38,13 +38,14 @@ type Shown = { title: string; pin: string; editUrl: string; albumUrl?: string; p
 const KEY = "dztn_admin_key";
 const STATUS_LABEL: Record<Status, string> = { PRE_EVENT: "Připravuje se", PUBLISHED: "Zveřejněno", LOCKED: "Uzamčeno" };
 const PKG_LABEL: Record<Pkg, string> = { BASIC: "Basic (1 rok)", STANDARD: "Standard (2 roky)", PREMIUM: "Premium (5 let)" };
-const PKG_PHOTOS: Record<Pkg, number> = { BASIC: 300, STANDARD: 600, PREMIUM: 1000 };
+/** Limit fotek alba podle balíčku (wedding-be PackageType.maxPhotos). Fotky hostů ve vzkazníku jsou navíc. */
+const PKG_PHOTOS: Record<Pkg, number> = { BASIC: 200, STANDARD: 300, PREMIUM: 500 };
 const FLOW_LABEL: Record<string, string> = { sam: "udělají sami", "na-klic": "na klíč" };
 const tplLabel = (id?: string) => TEMPLATES.find((t) => t.id === id)?.label ?? id ?? "—";
 
 /** Hotový český text pro pár ke zkopírování (ručně, např. když e-mail neodešel nebo chybí kontakt). */
 export function welcomeText(c: Shown) {
-  const limit = c.packageType ? ` Váš balíček umožňuje až ${PKG_PHOTOS[c.packageType]} fotek.` : "";
+  const limit = c.packageType ? ` Váš balíček umožňuje až ${PKG_PHOTOS[c.packageType]} fotek v albu; fotky, které přidají hosté ve vzkazníku, se do limitu nepočítají.` : "";
   return [
     `Dobrý den${c.names ? `, ${c.names}` : ""},`,
     "",
@@ -56,9 +57,12 @@ export function welcomeText(c: Shown) {
     "",
     "Jak na to:",
     "1. Otevřete odkaz na správu alba a zadejte PIN.",
-    `2. V záložce „Fotky“ vyberte kapitolu (Přípravy, Obřad, …) a nahrajte fotky – JPEG, PNG nebo WebP, fotky z iPhonu (HEIC) se převedou automaticky.${limit}`,
+    `2. V záložce „Fotky a uspořádání“ vyberte kapitolu (Přípravy, Obřad, …) a nahrajte fotky – JPEG, PNG nebo WebP, fotky z iPhonu (HEIC) se převedou automaticky.${limit}`,
     "3. Přetažením upravte pořadí, vyberte titulní fotku a šablonu, v Nastavení můžete albu dát heslo pro hosty.",
-    "4. Až budete hotovi, odpovězte na tento e-mail a album zveřejníme. Do té doby ho hosté uvidí jako „připravuje se“.",
+    "4. Až budete hotovi, album zveřejníte sami ve správě tlačítkem „Zveřejnit album“ (stejně tak ho můžete zase skrýt). Do té doby ho hosté uvidí jako „připravuje se“.",
+    "",
+    "Před svatbou si ve správě můžete připravit i web pro hosty (záložka „Web pro hosty“: program, místa, ubytování, tlačítko „Uložit a zveřejnit“) a rozeslat osobní pozvánky (záložka „Pozvánky“).",
+    "Návod krok za krokem: https://dneszitranavzdy.cz/navod",
     "",
     "PIN si nechte pro sebe – hostům posílejte jen odkaz na album.",
     "",
