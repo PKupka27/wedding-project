@@ -26,6 +26,8 @@ type Created = { wedding: Wedding; pin: string; editUrl: string; mail?: MailResu
 type Suggested = {
   partner1Name?: string; partner2Name?: string; weddingDate?: string; packageType?: Pkg; templateId?: string; contactEmail?: string;
   photographerName?: string; photographerUrl?: string;
+  /** objednávka jen webu a pozvánek (web-pred-svatbou) → předvyplnit „Jen přípravný web (bez alba)“ */
+  preWeddingOnly?: boolean;
 };
 type Inquiry = {
   id: string; status: "nova" | "vyrizena"; plan?: string; coupleNames?: string; email?: string; weddingDate?: string;
@@ -33,7 +35,7 @@ type Inquiry = {
   partnerCode?: string; partnerName?: string; discountPercent?: number; listPrice?: number; discountedPrice?: number;
   suggested: Suggested;
 };
-type Shown = { title: string; pin: string; editUrl: string; albumUrl?: string; packageType?: Pkg; names?: string; mail?: MailResult };
+type Shown = { title: string; pin: string; editUrl: string; albumUrl?: string; packageType?: Pkg; names?: string; mail?: MailResult; webOnly?: boolean };
 
 const KEY = "dztn_admin_key";
 const STATUS_LABEL: Record<Status, string> = { PRE_EVENT: "Připravuje se", PUBLISHED: "Zveřejněno", LOCKED: "Uzamčeno" };
@@ -45,6 +47,7 @@ const tplLabel = (id?: string) => TEMPLATES.find((t) => t.id === id)?.label ?? i
 
 /** Hotový český text pro pár ke zkopírování (ručně, např. když e-mail neodešel nebo chybí kontakt). */
 export function welcomeText(c: Shown) {
+  if (c.webOnly) return webOnlyWelcomeText(c);
   const limit = c.packageType ? ` Váš balíček umožňuje až ${PKG_PHOTOS[c.packageType]} fotek v albu; fotky, které přidají hosté ve vzkazníku, se do limitu nepočítají.` : "";
   return [
     `Dobrý den${c.names ? `, ${c.names}` : ""},`,
@@ -65,6 +68,31 @@ export function welcomeText(c: Shown) {
     "Návod krok za krokem: https://dneszitranavzdy.cz/navod",
     "",
     "PIN si nechte pro sebe – hostům posílejte jen odkaz na album.",
+    "",
+    "S pozdravem",
+    "Petr Kupka",
+    "Dnes · Zítra · Navždy",
+  ].join("\n");
+}
+
+/** Varianta pro pár, který má jen web pro hosty a pozvánky (bez alba). */
+function webOnlyWelcomeText(c: Shown) {
+  return [
+    `Dobrý den${c.names ? `, ${c.names}` : ""},`,
+    "",
+    "děkujeme za objednávku – váš svatební web pro hosty a digitální pozvánky jsou připravené.",
+    "",
+    ...(c.albumUrl ? [`Adresa webu pro hosty: ${c.albumUrl}`] : []),
+    `Správa (jen pro vás dva): ${c.editUrl}`,
+    `PIN pro správu: ${c.pin}`,
+    "",
+    "Jak na to:",
+    "1. Otevřete odkaz na správu a zadejte PIN.",
+    "2. V záložce „Web pro hosty“ vyplňte program, místa, ubytování a kontakty a klikněte na „Uložit a zveřejnit“.",
+    "3. V záložce „Pozvánky“ přidejte hosty. Každý dostane vlastní odkaz (třeba přes WhatsApp nebo SMS) a odpovědi uvidíte tamtéž.",
+    "Návod krok za krokem: https://dneszitranavzdy.cz/navod",
+    "",
+    "PIN si nechte pro sebe – hostům posílejte jen odkaz na web nebo jejich pozvánku.",
     "",
     "S pozdravem",
     "Petr Kupka",
@@ -142,14 +170,17 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
     setError(null);
     try {
       const sendEmail = fd.get("sendEmail") === "on";
+      const preWeddingOnly = fd.get("preWeddingOnly") === "on";
       fd.delete("sendEmail");
-      const body = { ...Object.fromEntries([...fd.entries()].filter(([, v]) => String(v).trim() !== "")), sendEmail };
+      fd.delete("preWeddingOnly");
+      const body = { ...Object.fromEntries([...fd.entries()].filter(([, v]) => String(v).trim() !== "")), sendEmail, preWeddingOnly };
       const res: Created = fromInquiry
         ? await api(`/${fromInquiry.id}/wedding`, { method: "POST", body: JSON.stringify(body) }, "/admin/inquiries")
         : await api("", { method: "POST", body: JSON.stringify(body) });
       const names = `${res.wedding.partner1Name} a ${res.wedding.partner2Name}`;
       setCreated({ title: `${res.wedding.partner1Name} & ${res.wedding.partner2Name}`, pin: res.pin, editUrl: res.editUrl,
-        albumUrl: res.wedding.albumUrl, packageType: res.wedding.packageType, names, mail: res.mail });
+        albumUrl: res.wedding.albumUrl, packageType: res.wedding.packageType, names, mail: res.mail,
+        webOnly: !!res.wedding.preWeddingOnly });
       setFromInquiry(null);
       load();
     } catch (e) { setError((e as Error).message); }
@@ -166,7 +197,8 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
       const r: { pin: string; editUrl: string; mail?: MailResult } = await api(`/${w.slug}/reset-pin`,
         { method: "POST", body: JSON.stringify({ sendEmail: resetSendEmail }) });
       setCreated({ title: `${w.partner1Name} & ${w.partner2Name} (nový PIN)`, pin: r.pin, editUrl: r.editUrl,
-        albumUrl: w.albumUrl, packageType: w.packageType, names: `${w.partner1Name} a ${w.partner2Name}`, mail: r.mail });
+        albumUrl: w.albumUrl, packageType: w.packageType, names: `${w.partner1Name} a ${w.partner2Name}`, mail: r.mail,
+        webOnly: !!w.preWeddingOnly });
       // Panel s PINem je nahoře stránky – po resetu z dlouhého seznamu by nebyl vidět.
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) { setError((e as Error).message); window.scrollTo({ top: 0, behavior: "smooth" }); }
@@ -272,6 +304,7 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
         {fromInquiry && (
           <p className="mb-4 text-sm text-stone-600">
             Předvyplněno z poptávky, vše lze upravit. Po založení se poptávka označí jako vyřízená.{" "}
+            {sug.preWeddingOnly && <>Objednávka jen webu a pozvánek: je zaškrtnuté „Jen přípravný web (bez alba)“, web se založí hned a balíček určuje jen délku hostingu.{" "}</>}
             <button type="button" className="underline" onClick={() => setFromInquiry(null)}>Zrušit předvyplnění</button>
           </p>
         )}
@@ -293,6 +326,9 @@ export function AdminApp({ apiUrl }: { apiUrl: string }) {
           <Field name="photographerName" label="Fotograf (nepovinné)" defaultValue={sug.photographerName} />
           <Field name="photographerUrl" label="Web fotografa (nepovinné)" defaultValue={sug.photographerUrl} />
           <Field name="albumPassword" label="Heslo pro hosty (nepovinné)" />
+          <label className="flex items-center gap-2 text-sm text-stone-600 sm:col-span-2">
+            <input type="checkbox" name="preWeddingOnly" defaultChecked={!!sug.preWeddingOnly} /> Jen přípravný web (bez alba) – web pro hosty se založí hned
+          </label>
           <label className="flex items-center gap-2 text-sm text-stone-600 sm:col-span-2">
             <input type="checkbox" name="sendEmail" defaultChecked /> Poslat páru e-mailem (odkaz na album, správu a PIN na e-mail páru)
           </label>
