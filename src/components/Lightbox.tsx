@@ -7,10 +7,20 @@ import type { PhotoLikesApi } from "@/hooks/usePhotoLikes";
 /**
  * Fotky z /public servírujeme přes Next image optimizer (WebP/AVIF, zmenšené),
  * jinak by lightbox stahoval originály (1–2 MB na fotku).
+ *
+ * Relativní /_next/image na hlavní doméně (multi-zone rewrite /album…) obsluhuje
+ * marketingový web a vrací 404. Použijeme stejnou cestu jako images.path
+ * v next.config.ts, aby optimalizace vždy běžela na album app.
  */
+const IMAGE_PATH =
+  process.env.NEXT_PUBLIC_IMAGE_PATH ??
+  (process.env.NODE_ENV === "production"
+    ? "https://album.dneszitranavzdy.cz/_next/image"
+    : "/_next/image");
+
 function optimized(src: string, w: number) {
   if (!src.startsWith("/") || src.startsWith("/_next/")) return src;
-  return `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75`;
+  return `${IMAGE_PATH}?url=${encodeURIComponent(src)}&w=${w}&q=75`;
 }
 const WIDTHS = [828, 1200, 1920, 2048];
 
