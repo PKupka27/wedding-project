@@ -120,6 +120,61 @@ export async function deleteAnniversaryPost(slug: string, postId: string) {
   revalidatePath(`/${slug}/vyroci`);
 }
 
+export async function deleteSecretMessage(slug: string, secretId: string) {
+  await adminFetch(slug, `/anniversary/secret-messages/${encodeURIComponent(secretId)}`, { method: "DELETE" });
+  revalidatePath(`/${slug}/sprava`);
+}
+
+export async function presignMilestonePhoto(slug: string, contentType: string, size: number)
+  : Promise<{ ok: true; uploadUrl: string; publicUrl: string } | { ok: false; error: string }> {
+  try {
+    const r = await adminFetch(slug, "/anniversary/milestones/photo-upload-url", {
+      method: "POST",
+      body: JSON.stringify({ contentType, size }),
+    });
+    if (r.status === 401) return { ok: false, error: "Přihlášení vypršelo, zadejte PIN znovu." };
+    if (r.status === 413) return { ok: false, error: "Fotka je příliš velká." };
+    if (!r.ok) return { ok: false, error: "Fotku se nepodařilo nahrát." };
+    const d = (await r.json()) as { uploadUrl: string; publicUrl: string };
+    return { ok: true, uploadUrl: d.uploadUrl, publicUrl: d.publicUrl };
+  } catch {
+    return { ok: false, error: "Nepodařilo se spojit se serverem." };
+  }
+}
+
+export async function createMilestone(slug: string, input: {
+  year: number; type?: string; title: string; description: string; photoUrls: string[];
+}): Promise<FormState> {
+  const title = input.title.trim();
+  const description = input.description.trim();
+  if (!title) return { ok: false, error: "Vyplňte prosím nadpis novinky." };
+  try {
+    const r = await adminFetch(slug, "/anniversary/milestones", {
+      method: "POST",
+      body: JSON.stringify({
+        year: input.year,
+        type: input.type || "anniversary",
+        title,
+        description,
+        photoUrls: input.photoUrls,
+      }),
+    });
+    if (r.status === 401) return { ok: false, error: "Přihlášení vypršelo, zadejte PIN znovu." };
+    if (!r.ok) return { ok: false, error: "Novinku se nepodařilo uložit." };
+    revalidatePath(`/${slug}/sprava`);
+    revalidatePath(`/${slug}/vyroci`);
+    return { ok: true, message: "Novinka uložena ✓" };
+  } catch {
+    return { ok: false, error: "Nepodařilo se spojit se serverem." };
+  }
+}
+
+export async function deleteMilestone(slug: string, milestoneId: string) {
+  await adminFetch(slug, `/anniversary/milestones/${encodeURIComponent(milestoneId)}`, { method: "DELETE" });
+  revalidatePath(`/${slug}/sprava`);
+  revalidatePath(`/${slug}/vyroci`);
+}
+
 // ── Fotky alba (privátní S3) ─────────────────────────────────────────────────
 
 export type UploadTicket = { key: string; thumbKey: string; uploadUrl: string; thumbUploadUrl: string };

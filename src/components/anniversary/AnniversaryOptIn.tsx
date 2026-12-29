@@ -1,36 +1,50 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { anniversaryOfferFor } from "@/app/[slug]/vyroci/actions";
+import { anniversaryOfferFor, type AnniversaryOffer } from "@/app/[slug]/vyroci/actions";
 import { AnniversarySubscribe } from "./AnniversarySubscribe";
+import { SecretMessageForm } from "./SecretMessageForm";
 
 /**
- * Nabídka e-mailového připomenutí výročí pod vzkazníkem. Zobrazí se jen když je funkce zapnutá
- * (NEXT_PUBLIC_ANNIVERSARY_ENABLED) a BE pro tuto svatbu připomenutí nabízí (před výročím, hosting pokrývá okno).
- * Slug se bere z adresy (/{slug}), protože vzkazník ho nedostává; neplatný slug = BE vrátí 404 a nic se neukáže.
+ * Volba ve vzkazníku: skrytý vzkaz k 1. výročí + připomenutí výročí e-mailem.
+ * Zobrazí se jen tehdy, když je funkce zapnutá na FE (NEXT_PUBLIC_ANNIVERSARY_ENABLED)
+ * a BE ji pro tuto svatbu nabízí.
  */
 export function AnniversaryOptIn() {
-  const [offer, setOffer] = useState<{ slug: string; consentText: string } | null>(null);
-  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<{ slug: string; offer: AnniversaryOffer } | null>(null);
 
   useEffect(() => {
-    const slug = window.location.pathname.split("/").filter(Boolean)[0];
-    if (!slug || !/^[a-z0-9-]{3,80}$/i.test(slug)) return;
-    anniversaryOfferFor(slug)
-      .then((r) => { if (r.available && r.consentText) setOffer({ slug, consentText: r.consentText }); })
+    const seg = window.location.pathname.replace(/^\/+/, "").split("/")[0];
+    if (!seg || seg === "album" || seg === "admin") return;
+    let alive = true;
+    anniversaryOfferFor(seg)
+      .then((offer) => {
+        if (alive && (offer.available || offer.secretMessagesAccepting)) {
+          setState({ slug: seg, offer });
+        }
+      })
       .catch(() => {});
+    return () => { alive = false; };
   }, []);
 
-  if (!offer) return null;
+  if (!state) return null;
+  const { slug, offer } = state;
+
   return (
-    <div className="mx-auto mt-10 max-w-xl text-center">
-      {!open ? (
-        <button type="button" onClick={() => setOpen(true)} className="text-xs underline opacity-70 hover:opacity-100">
-          Chci, aby mi e-mailem přišlo připomenutí výročí svatby
-        </button>
-      ) : (
-        <div className="rounded-2xl bg-white/70 p-5 text-left text-stone-800">
-          <AnniversarySubscribe slug={offer.slug} consentText={offer.consentText} />
+    <div className="mt-4 flex flex-col gap-4">
+      {offer.secretMessagesAccepting && (
+        <SecretMessageForm
+          slug={slug}
+          opensOn={offer.opensOn}
+          photosEnabled={offer.photosEnabled}
+          maxPhotos={offer.maxPhotos}
+          maxBytes={offer.maxBytes}
+        />
+      )}
+      {offer.available && offer.consentText && (
+        <div>
+          <p className="mb-2 text-center text-xs uppercase tracking-[0.2em] text-stone-500">Výročí svatby</p>
+          <AnniversarySubscribe slug={slug} consentText={offer.consentText} />
         </div>
       )}
     </div>

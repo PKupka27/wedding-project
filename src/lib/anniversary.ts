@@ -5,11 +5,21 @@ import type { WeddingApiResponse } from "@/types/wedding";
 /**
  * Stránka výročí je za feature flagem. Bez NEXT_PUBLIC_ANNIVERSARY_ENABLED=true se v UI nic nemění
  * (route /{slug}/vyroci vrací 404, nezobrazí se záložka ve správě ani volba e-mailu ve vzkazníku).
- * BE má vlastní vypínač (ANNIVERSARY_ENABLED) a bez něj endpointy vrací 404.
+ * BE má vlastní vypínače (ANNIVERSARY_ENABLED + přepínače jednotlivých rozšíření).
  */
 export const ANNIVERSARY_ENABLED = process.env.NEXT_PUBLIC_ANNIVERSARY_ENABLED === "true";
 
 export type AnniversaryPost = { id: string; author: string; text: string; createdAt: string; photos: string[] };
+
+export type AnniversaryMilestone = {
+  id: string;
+  year: number;
+  type: string;
+  title: string;
+  description: string;
+  photos: string[];
+  createdAt: string;
+};
 
 export type AnniversaryView = {
   slug: string;
@@ -26,6 +36,12 @@ export type AnniversaryView = {
   allowedTypes: string[];
   consentText: string;
   posts: AnniversaryPost[];
+  secretMessagesEnabled?: boolean;
+  secretMessagesAccepting?: boolean;
+  sealedSecretCount?: number;
+  coupleUpdatesEnabled?: boolean;
+  coupleUpdates?: AnniversaryMilestone[];
+  canSubscribe?: boolean;
 };
 
 export type AnniversaryFetch =
