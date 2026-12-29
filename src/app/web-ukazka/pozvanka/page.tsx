@@ -21,6 +21,7 @@ export default async function DemoInvitationPage({ searchParams }: { searchParam
   return (
     <>
       <DemoBanner>
+        <a href="https://dneszitranavzdy.cz/pozvanka-ukazka" className="underline underline-offset-4">Pozvánka v obálce</a>{" · "}
         <a href="/pozvanky-ukazka" className="underline underline-offset-4">Další šablony</a>{" · "}
       </DemoBanner>
       <InvitationCard
