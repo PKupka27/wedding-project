@@ -17,6 +17,7 @@ export default function DemoSitePage() {
     <>
       <DemoBanner>
         <a href="https://dneszitranavzdy.cz/pozvanka-ukazka" className="underline underline-offset-4">Pozvánka v obálce</a>{" · "}
+        <a href="https://dneszitranavzdy.cz/pozvanka-ukazka-skrin" className="underline underline-offset-4">Pozvánka ve starožitné skříni</a>{" · "}
         <a href="/web-ukazka/pozvanka" className="underline underline-offset-4">Osobní pozvánka</a>{" · "}
       </DemoBanner>
       <WeddingInfoSite
