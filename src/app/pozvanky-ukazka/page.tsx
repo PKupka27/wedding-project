@@ -38,6 +38,24 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         </p>
       </header>
       <ul className="mx-auto grid max-w-6xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <li>
+          <a href="https://dneszitranavzdy.cz/pozvanka-ukazka" className="block h-full overflow-hidden rounded-2xl bg-white shadow-sm transition hover:shadow-md">
+            <div className="flex h-[520px] items-center justify-center overflow-hidden bg-[#e8e4d6]">
+              {/* eslint-disable @next/next/no-img-element */}
+              <img
+                src="/nahled-pozvanky-s-peceti.webp"
+                alt=""
+                width={1000}
+                height={800}
+                className="h-auto w-full"
+              />
+            </div>
+            <div className="border-t border-stone-100 px-5 py-4">
+              <p className="font-medium text-stone-800">Pozvánka v obálce s pečetí</p>
+              <p className="text-sm text-stone-500">Animovaná pozvánka. Otevře se klepnutím na pečeť.</p>
+            </div>
+          </a>
+        </li>
         {INVITATION_TEMPLATES.map((t) => (
           <li key={t.id}>
             <a href={`?sablona=${t.id}`} className="block overflow-hidden rounded-2xl bg-white shadow-sm transition hover:shadow-md">
@@ -53,6 +71,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         ))}
       </ul>
       <p className="mt-12 text-center text-sm text-stone-500">
+        <a href="https://dneszitranavzdy.cz/pozvanka-ukazka" className="underline underline-offset-4">Pozvánka v obálce s pečetí</a>
+        {" · "}
         <a href="/web-ukazka/pozvanka" className="underline underline-offset-4">Vyzkoušet osobní pozvánku s odpovědí</a>
         {" · "}
         <a href="/web-ukazka" className="underline underline-offset-4">Ukázkový web pro hosty</a>
