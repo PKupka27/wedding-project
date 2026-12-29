@@ -43,7 +43,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
             <div className="flex h-[520px] items-center justify-center overflow-hidden bg-[#e8e4d6]">
               {/* eslint-disable @next/next/no-img-element */}
               <img
-                src="/nahled-pozvanky-s-peceti.webp"
+                src="/nahled-pozvanky-s-peceti-v2.webp"
                 alt=""
                 width={1000}
                 height={800}
@@ -53,6 +53,24 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
             <div className="border-t border-stone-100 px-5 py-4">
               <p className="font-medium text-stone-800">Pozvánka v obálce s pečetí</p>
               <p className="text-sm text-stone-500">Animovaná pozvánka. Otevře se klepnutím na pečeť.</p>
+            </div>
+          </a>
+        </li>
+        <li>
+          <a href="https://dneszitranavzdy.cz/pozvanka-ukazka-skrin" className="block h-full overflow-hidden rounded-2xl bg-white shadow-sm transition hover:shadow-md">
+            <div className="flex h-[520px] items-center justify-center overflow-hidden bg-[#e8e4d6]">
+              {/* eslint-disable @next/next/no-img-element */}
+              <img
+                src="/nahled-pozvanky-ve-skrini.webp"
+                alt=""
+                width={1000}
+                height={800}
+                className="h-auto w-full"
+              />
+            </div>
+            <div className="border-t border-stone-100 px-5 py-4">
+              <p className="font-medium text-stone-800">Pozvánka ve starožitné skříni</p>
+              <p className="text-sm text-stone-500">Animovaná pozvánka. Otevře se klepnutím na klíček.</p>
             </div>
           </a>
         </li>
@@ -72,6 +90,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       </ul>
       <p className="mt-12 text-center text-sm text-stone-500">
         <a href="https://dneszitranavzdy.cz/pozvanka-ukazka" className="underline underline-offset-4">Pozvánka v obálce s pečetí</a>
+        {" · "}
+        <a href="https://dneszitranavzdy.cz/pozvanka-ukazka-skrin" className="underline underline-offset-4">Pozvánka ve starožitné skříni</a>
         {" · "}
         <a href="/web-ukazka/pozvanka" className="underline underline-offset-4">Vyzkoušet osobní pozvánku s odpovědí</a>
         {" · "}
